@@ -97,3 +97,6 @@ $route['approved/ticket'] = 'Tickets/approvedTicket';
 
 //
 $route['assign/employee'] = 'Tickets/assign_emp';
+
+// move ticket
+$route['ticket/move'] = 'Tickets/move_status';

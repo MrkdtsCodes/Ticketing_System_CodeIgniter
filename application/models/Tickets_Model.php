@@ -7,6 +7,14 @@ class Tickets_Model extends CI_Model
     // Call this after every change to the tickets table.
     // It only inserts if the value actually changed.
 
+    private function dd($array = []){
+        echo '<pre>';
+        print_r($array);
+        echo '</pre>';
+
+        exit;
+    }
+
     private function _logHistory($ticket_id, $field, $old_value, $new_value)
     {
         // skip if nothing actually changed
@@ -51,7 +59,7 @@ class Tickets_Model extends CI_Model
                 WHEN tickets.status = 'approved' THEN 'Approved'
                 WHEN tickets.status = 'for_approval' THEN 'For Approval'
                 WHEN tickets.status = 'assigned' THEN 'Assigned'
-                WHEN tickets.status = 'on_going' THEN 'On Going'
+                WHEN tickets.status = 'on_going' THEN 'On-Going'
                 WHEN tickets.status = 'for_testing' THEN 'For Testing'
                 WHEN tickets.status = 'rejected' THEN 'Rejected'
                 WHEN tickets.status = 'closed' THEN 'Closed'
@@ -469,6 +477,40 @@ class Tickets_Model extends CI_Model
         return $this->db->get()->result_array();
     }
 
+    public function assign_empl($data = [])
+    {
+        print_r($data);
+        $assigned_emp = [];
+        $flag;
+
+        $this->db->trans_start();
+        
+            foreach($data as $employees => $employees_list){
+                foreach ($employees_list as $list => $value){
+                    array_push($assigned_emp, 
+                        [
+                            'ticket_id' => $value['ticket_id'],
+                            'assigned_by' => $value['account_id'],
+                            'assigned_to' => $value['employee_id']
+                        ]
+                    );
+                }
+            }
+        // $this->dd($assigned_emp);
+
+        $this->db->insert_batch('ticket_assigned', $assigned_emp);
+        $result = $this->db->affected_rows() > 0;
+        
+        if($result > 0){
+            $ticket_id = $assigned_emp[0]['ticket_id'];
+
+            $assigned_status = ['status' => 'assigned'];
+            $this->db->where('id',  $ticket_id);  
+            $this->db->update('tickets', $assigned_status);
+        }
+
+        $this->db->trans_complete();
+    }
 
     // ─── ASSIGN EMPLOYEE (first-time INSERT) ─────────────────────────────────────
 
@@ -501,9 +543,7 @@ class Tickets_Model extends CI_Model
 
         return $this->db->trans_status();
     }
-
     
-
     // ─── REASSIGN DEPARTMENT ──────────────────────────────────────────────────────
 
     public function reassignDepartment($ticket_id, $department_id)
@@ -624,8 +664,37 @@ class Tickets_Model extends CI_Model
         return $this->db->get()->result_array();
     }
 
-    // public function assign_employee($emp_ids)
-    // {
-        
-    // }
+    public function move_status($ticket_id, $target)
+    {
+        // allowed moves: current status => next status
+        $rules = [
+            'assigned'    => 'on_going',
+            'on_going'    => 'for_testing',
+            'for_testing' => 'closed',
+        ];
+
+        $ticket = $this->db->select('status')
+                        ->where('id', $ticket_id)
+                        ->get('tickets')
+                        ->row_array();
+
+        if (!$ticket) {
+            return ['success' => false, 'message' => 'Ticket not found'];
+        }
+
+        $current = $ticket['status'];
+
+        if (!isset($rules[$current]) || $rules[$current] !== $target) {
+            return ['success' => false, 'message' => "Cannot move from $current to $target"];
+        }
+
+        $this->db->where('id', $ticket_id)
+                ->update('tickets', ['status' => $target]);
+
+        if ($this->db->affected_rows() < 1) {
+            return ['success' => false, 'message' => 'Update failed'];
+        }
+
+        return ['success' => true, 'status' => $target];
+    }
 }

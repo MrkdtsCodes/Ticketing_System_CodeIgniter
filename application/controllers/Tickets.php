@@ -512,10 +512,35 @@
                 return;
             }
 
-            
-            
+            // print_r($data);
 
+            $result = $this->Tickets_Model->assign_empl($data);
+
+            if($result = 0){
+                return "false";
+            }
         }
 
+        public function move_status()
+        {
+            $data      = json_decode(file_get_contents('php://input'), true);
+            
+            $ticket_id = (int) ($data['payload']['tid'] ?? 0);
+            $target    = trim($data['payload']['stage'] ?? '');
 
+            if ($ticket_id <= 0 || $target === '') {
+                return $this->output
+                    ->set_content_type('application/json')
+                    ->set_output(json_encode([
+                        'success' => false,
+                        'message' => 'Missing ticket id or status'
+                    ]));
+            }
+
+            $result = $this->Tickets_Model->move_status($ticket_id, $target);
+
+            return $this->output
+                ->set_content_type('application/json')
+                ->set_output(json_encode($result));
+        }
     }  

@@ -290,64 +290,64 @@
         <!-- ACTION BUTTON PANEL -->
         <div class="startworkingbtn border border-gray-200 m-4 lg:m-6 p-4 rounded-xl flex flex-row-reverse items-center justify-between gap-3 bg-gray-50/50">
 
-            <div class="flex flex-row-reverse gap-3 items-center">
+            
+                    <div class="flex flex-row-reverse gap-3 items-center">
 
-                <!-- ADMIN: Move to Closed -->
-                <?php if($ticket_data['status'] === "Closed"): ?>
-                    <a href="#">
-                        <button class="<?= $btn_next ?>">
+                    <!-- ADMIN: Move to Closed -->
+                    <?php if($ticket_data['status'] === "For Testing"): ?>
+                        
+                        <button class="<?= $btn_next ?> mv_btn" data-tckt_stage="closed" data-ticket_id="<?= $ticket_data['id']?>">
                             Move to Closed
                             <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8L22 12L18 16" /><path d="M2 12H22" /></svg>
                         </button>
-                    </a>
-                <?php endif; ?>
+                        
+                    <?php endif; ?>
 
-                <?php if($ticket_data['status'] === "For Testing"): ?>
-                    <a href="#">
-                        <button class="<?= $btn_next ?>">
+                    <?php if($ticket_data['status'] === "On-Going"): ?>
+                        
+                        <button class="<?= $btn_next ?> mv_btn" data-tckt_stage="for_testing" data-ticket_id="<?= $ticket_data['id']?>">
                             Move to Testing
                             <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8L22 12L18 16" /><path d="M2 12H22" /></svg>
                         </button>
-                    </a>
-                <?php endif; ?>
+                        
+                    <?php endif; ?>
 
-                <!-- ADMIN: Move to On-going -->
-                <?php if($ticket_data['status'] === "Assigned"): ?>
-                    <a href="#">
-                        <button class="<?= $btn_next ?>">
+                    <!-- ADMIN: Move to On-going -->
+                    <?php if($ticket_data['status'] === "Assigned"): ?>
+                        <button class="<?= $btn_next ?> mv_btn" data-tckt_stage="on_going" data-ticket_id="<?= $ticket_data['id']?>">
                             Move to On-going
                             <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8L22 12L18 16" /><path d="M2 12H22" /></svg>
                         </button>
-                    </a>
-                <?php endif; ?>
+                    <?php endif; ?>
 
-                <?php if($ticket_data['status'] === "Approved"): ?>
-                    <div class="flex items-center gap-2 py-2 px-6 rounded-lg border border-red-300 bg-red-50 text-red-700 text-sm font-medium">
-                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
-                        </svg>
-                        Please assign an Employee
-                    </div>
-                <?php endif; ?>
+                    <?php if($ticket_data['status'] === "Approved"): ?>
+                        <div class="flex items-center gap-2 py-2 px-6 rounded-lg border border-red-300 bg-red-50 text-red-700 text-sm font-medium">
+                            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                            </svg>
+                            Please assign an Employee
+                        </div>
+                    <?php endif; ?>
 
-                <!-- EMPLOYEE: Submit for Testing -->
-                <!-- <a href="#">
-                    <div class="py-2 px-[25px] rounded-[10px] border border-black text-sm bg-yellow-500 hover:bg-yellow-600 text-white font-medium shadow-sm">
-                        <button class="flex flex-row items-center gap-3">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z" /><path d="m21.854 2.147-10.94 10.939" /></svg>
-                            Submit for Testing
-                        </button>
-                    </div>
-                </a> -->
+                    <!-- EMPLOYEE: Submit for Testing -->
+                    <!-- <a href="#">
+                        <div class="py-2 px-[25px] rounded-[10px] border border-black text-sm bg-yellow-500 hover:bg-yellow-600 text-white font-medium shadow-sm">
+                            <button class="flex flex-row items-center gap-3">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z" /><path d="m21.854 2.147-10.94 10.939" /></svg>
+                                Submit for Testing
+                            </button>
+                        </div>
+                    </a> -->
 
-                <!-- Terminal state badge (closed / rejected) -->
-                <?php if($ticket_data['status'] === "Closed" || $ticket_data['status'] === "Rejected"): ?>
-                    <span class="text-sm font-medium text-gray-500 bg-gray-100 border border-gray-300 px-4 py-2 rounded-lg flex items-center gap-1.5">
-                        <i class="ti ti-lock text-base"></i> This ticket is closed
-                    </span>
-                <?php endif; ?>
+                    <!-- Terminal state badge (closed / rejected) -->
+                    <?php if($ticket_data['status'] === "Closed" || $ticket_data['status'] === "Rejected"): ?>
+                        <span class="text-sm font-medium text-gray-500 bg-gray-100 border border-gray-300 px-4 py-2 rounded-lg flex items-center gap-1.5">
+                            <i class="ti ti-lock text-base"></i> This ticket is closed
+                        </span>
+                    <?php endif; ?>
 
-            </div>
+                </div>
+            
 
             <div class="hidden sm:block">
                 <span class="text-xs text-gray-400 font-medium block">Current workflow stage</span>
