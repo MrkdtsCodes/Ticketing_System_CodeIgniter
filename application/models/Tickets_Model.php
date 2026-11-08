@@ -72,6 +72,7 @@ class Tickets_Model extends CI_Model
             DATEDIFF(NOW(), tickets.created_at) AS Ticket_Age,
             TIMEDIFF(NOW(), tickets.created_at) AS Ticket_time,
             CONCAT(author_details.firstname, ' ', author_details.lastname) AS author_fullname,
+            COUNT(ticket_assigned.ticket_id) as count_author_id,
             GROUP_CONCAT(assignee_details.firstname, ' ', assignee_details.lastname SEPARATOR ', ') AS assigned_employees
         ", FALSE);
 

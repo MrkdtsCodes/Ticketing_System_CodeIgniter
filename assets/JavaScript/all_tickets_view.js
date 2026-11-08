@@ -5,13 +5,14 @@ $(function(){
     
     $(document).on('change', 'select[name="ticket_list"]', function(e){
         const action = $(this).val();
+        $(this).prop('selectedIndex', "");
         const ticketId = $(this).data('tckt_id');
 
         const ticketcode = $(this).data('tckt_code');
         const ticket_author = $(this).data('author_name');
         
         if (action === 'view') {
-            window.location.href = base_url + 'ticket/view/' + ticketId; 
+            window.location.href = base_url + 'ticket/view/' + ticketId;
         }
 
         if (action  === "approved"){ 

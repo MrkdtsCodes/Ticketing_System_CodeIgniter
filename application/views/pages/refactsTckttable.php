@@ -181,8 +181,6 @@
             <div id="container" class="max-w-60 border p-4 flex flex-row">          
                    <!-- dito yung pagination na ginegenerate ng javascript --!>
             </div>
-                            
-        
         </div>
 
     </main>

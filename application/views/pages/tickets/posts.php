@@ -60,13 +60,13 @@ $priorityDots = [
 
                         <!-- Author -->
                         <td class="px-5 py-4 text-gray-600">
-                            <?= html_escape($tickets['author_fullname']) ?>
+                            <?= html_escape($tickets['author_fullname']) ?>                          
                         </td>
 
                         <!-- Assigned employee -->
                         <td class="px-5 py-4 text-gray-600">
-                            <?php if (!empty($tickets['assigned_fullname'])): ?>
-                                <?= html_escape($tickets['assigned_fullname']) ?>
+                            <?php if (!empty($tickets['count_author_id'])): ?>
+                                <?= html_escape($tickets['count_author_id']) ?>
                             <?php else: ?>
                                 <span class="text-gray-400 italic">Unassigned</span>
                             <?php endif; ?>

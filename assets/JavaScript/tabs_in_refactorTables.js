@@ -143,7 +143,7 @@ function pageslogic() {
 				document.getElementById("tablebody").innerHTML = rows;
 			}
 		} catch (error) {
-			console.log("Something is Wrong! NEGGA" + error);
+			console.log("Something is Wrong!" + error);
 		}
 	};
 
