@@ -107,11 +107,17 @@ $priorityDots = [
                                 class="rounded-md border border-gray-200 bg-white px-2 py-1 text-xs text-gray-600 hover:border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 cursor-pointer" data-tckt_id="<?=$tickets['id']?>"
                                 data-tckt_code="<?=$tickets['ticket_code']?>"
                                 data-author_name="<?=$tickets['author_fullname']?>"
+                                data-status="<?=$tickets['status']?>"
                                 >
                                 <option value="" selected disabled>Actions</option>
                                 <option value="view">View</option>
-                                <option value="approved">Approved</option>
-                                <option value="reject">Reject</option>
+                                <?php $checker = ["For Approval", "On-Going"]?>
+                                <?php if(in_array($tickets['status'], $checker)):?>
+                                    <option value="approved">Approved</option>
+                                <?php endif?>
+                                <?php if(in_array($tickets['status'], $checker)):?>
+                                    <option value="reject">Reject</option>
+                                <?php endif?>
                             </select>
                         </td>
                     </tr>

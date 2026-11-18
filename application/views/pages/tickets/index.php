@@ -100,7 +100,8 @@
 
  
 
-    <script src="https://code.jquery.com/jquery-4.0.0.js" integrity="sha256-9fsHeVnKBvqh3FB2HYu7g2xseAZ5MlN6Kz/qnkASV8U=" crossorigin="anonymous"></script>
+    <script src="<?= base_url('assets/JavaScript/jquery-4.0.0.min.js') ?>"></script>
+    <script src="<?= base_url('assets/JavaScript/all_tickets_view.js') ?>"></script>
     <script>
 
         $(document).ready(function(){
@@ -132,12 +133,22 @@
                 console.log("JS CONSOLE OBJ",formObjct);
 
                 $.post( base_url +'filterTicket', {formObjct}, function(response){
-                    // console.log("this is the response", response);
                     $("#Target").html(response);
                 });
-                
             });
-        
+
+            $(document).on('click', '.pagination a', function(e){
+                e.preventDefault();
+
+                const page = $(this).data('ci-pagination-page');
+                const offset = (page - 1) * 10;
+
+                const formObjct = Object.fromEntries(new FormData(form));
+
+                $.post(base_url + 'filterTicket', {formObjct, offset}, function(response){
+                    $("#Target").html(response);
+                });
+            });
         });
     </script>
 </body>

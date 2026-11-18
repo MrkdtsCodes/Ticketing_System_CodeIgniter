@@ -10,7 +10,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     interface it_mustBe {
-        success: boolean;
+        success: any[];
         assigned?: number;
         message?: string;
     }
@@ -79,13 +79,14 @@ document.addEventListener("DOMContentLoaded", () => {
             });
 
             const result: it_mustBe = await response.json();
+            // console.table(result);
 
             if (!response.ok || !result.success) {
                 throw new Error(result.message ?? `Request failed: ${response.status}`);
             }
-
+            console.log("The Output is: ", result);
             alert(`${result.assigned} employee(s) assigned.`);
-            location.reload();
+            // window.location.reload();
         } catch (error) {
             console.error(error);
             alert('Could not assign employees. Please try again.');

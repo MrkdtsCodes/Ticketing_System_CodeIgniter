@@ -45,7 +45,7 @@
 
                         <li>
                             <a id="refactored_btn"
-                            href="<?= base_url('tickets/all') ?>"
+                            href="<?= base_url('all/tickets') ?>"
                                 class="block py-2 px-3 text-gray-600 rounded hover:bg-gray-100 md:hover:bg-transparent md:hover:text-blue-600 md:p-0 transition-colors">
                                 Tickets
                             </a>

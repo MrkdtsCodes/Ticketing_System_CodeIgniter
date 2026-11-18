@@ -46,11 +46,13 @@ document.addEventListener("DOMContentLoaded", () => {
                 body: JSON.stringify({ employees })
             });
             const result = await response.json();
+            // console.table(result);
             if (!response.ok || !result.success) {
                 throw new Error(result.message ?? `Request failed: ${response.status}`);
             }
+            console.log("The Output is: ", result);
             alert(`${result.assigned} employee(s) assigned.`);
-            location.reload();
+            // window.location.reload();
         }
         catch (error) {
             console.error(error);

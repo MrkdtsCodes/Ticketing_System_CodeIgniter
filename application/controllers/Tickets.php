@@ -400,14 +400,21 @@
 
             if(!empty($post['formObjct']['status'])){
                 $params['f_status'] = $post['formObjct']['status'];
+
+                if($post['formObjct']['status'] === "assigned"){
+                    $params['where'] = "EXISTS (SELECT 1 FROM ticket_assigned WHERE ticket_assigned.ticket_id = tickets.id)";
+                }
             }
 
             if(!empty($post['formObjct']['priority'])){
                 $params['f_priority'] = $post['formObjct']['priority'];
             }
 
-            $data = $this->createPagination($params);
-            
+            // print_r($params);
+            // die();
+            $offset = $this->input->post('offset');
+            $data = $this->createPagination($params, $offset);
+
             $this->load->view('pages/tickets/posts', $data);
         }
 
@@ -442,7 +449,6 @@
 
             $data['ticket_data'] = $this->Tickets_Model->get_by($ticketId);
             $this->load->view('pages/view_ticket/index', $data);
- 
         }
         
         public function approvedTicket(){
@@ -462,38 +468,39 @@
 
             //ipasa sa model
             $result = $this->Tickets_Model->update_status($post);
-
+            // var_dump($result);
             if ($result['flag'] == 3) {
-                echo json_encode([
-                    'success' => true,
-                    'message' => 'Ticket updated successfully',
-                ]);
-
-            }else{
-
-                echo json_encode([
-                    'success' => false,
-                    'message' => 'Ticket update failed'
-                ]);
+                $this->session->set_flashdata('success', $result['message']);
+                echo json_encode(['status' => "approved"]);
+            } else if ($result['flag'] == 2) {
+                $this->session->set_flashdata('success', $result['message']);
+                echo json_encode(['status' => "no_changes"]);
+            } else {
+                $this->session->set_flashdata('success', 'The ticket could not be approved. Please try again or contact support.');
+                echo json_encode(['status' => "failed"]);
             }
-
-            
         }
 
         public function new_view(){
             $this->load->view('pages/view_ticket/index');
         }
         
-        private function createPagination($params = []){
+        private function createPagination($params = [], $offset = null){
+
+            if ($offset === null) {
+                $offset = $this->uri->segment(3);
+            }
+            $offset = (int) $offset;
+
             $this->load->library('pagination');
-            $config['base_url'] = base_url() .'Pages' . '/' . 'dipslay_all_tickets';
-            $config['total_rows'] = $this->Tickets_Model->get_many_by( 0, 0, true, '', 'Desc', $params);
+            $config['base_url'] = base_url() . 'Pages' . '/' . 'dipslay_all_tickets';
+            $config['total_rows'] = $this->Tickets_Model->get_many_by(0, 0, true, '', 'Desc', $params);
             $config['per_page'] = 10;
-            $config['uri_segment'] = 3;   // this checks the uri for the number it holds 
-            
-            $offset = $this->uri->segment(3);
-            $this->pagination->initialize($config); 
-            
+            $config['uri_segment'] = 3;
+            $config['cur_page'] = $offset; 
+
+            $this->pagination->initialize($config);
+
             $data['crtdTickets'] = $this->Tickets_Model->get_many_by($config['per_page'], $offset, false, "", 'Desc', $params);
             $data['total_rows'] = $config['total_rows'];
             $data['links'] = $this->pagination->create_links();
@@ -505,20 +512,29 @@
         {
             $data = json_decode(file_get_contents('php://input'), true);
 
-            if(empty($data)){
-                json_encode(
-                    ['success' => false, 'message' => 'No data received']
-                );
+            if (empty($data)) {
+                echo json_encode([
+                    'success' => false,
+                    'message' => 'No data received'
+                ]);
                 return;
             }
 
-            // print_r($data);
-
             $result = $this->Tickets_Model->assign_empl($data);
 
-            if($result = 0){
-                return "false";
+            if (!$result) {
+                echo json_encode([
+                    'success' => false,
+                    'message' => 'There was a problem assigning employees.'
+                ]);
+                return;
             }
+
+            echo json_encode([
+                'success' => true,
+                'assigned' => count($data),
+                'message' => 'Assigned successfully!'
+            ]);
         }
 
         public function move_status()

@@ -5,6 +5,8 @@ $(function(){
     
     $(document).on('change', 'select[name="ticket_list"]', function(e){
         const action = $(this).val();
+
+        //binabalik niya sa default yung value ng select element natin 
         $(this).prop('selectedIndex', "");
         const ticketId = $(this).data('tckt_id');
 
@@ -52,6 +54,7 @@ $(function(){
 
         $.ajax({
             url: base_url + "approved/ticket",
+            dataType: "json",
             type: "POST",
             data: {
                 ticket_status: "approved",
@@ -60,15 +63,21 @@ $(function(){
             },
 
             success: function(response) {
+                console.log("API: ", response);
+                $('#approveModal').hide();
 
-                console.log("Server response:", response);
+                if (!response || !response.status) {
+                    console.error('Approval response missing status:', response);
+                    return;
+                }
 
-                // dito pwede mong isara ang modal
-                $('#approveModal').css("display", "none");
-
-                // then reload page
-                window.location.href = base_url + "ticket/view/" + ticketId;
-                
+                if (response.status === "approved") {
+                    window.location.href = base_url + "ticket/view/" + ticketId;
+                } else if (response.status === "no_changes") {
+                    console.log("NO changes");
+                } else if (response.status === "failed") {
+                    console.log("Approval failed");
+                }
             },
 
             error: function(error) {
@@ -82,8 +91,10 @@ $(function(){
 
         const activeTicketId = modal.attr('data-active-ticket');
 
-        $(`select[data-tckt_id="${activeTicketId}"]`).val('');
-        approveModal.style.display = 'none';
+        if (activeTicketId) {
+            $(`select[data-tckt_id="${activeTicketId}"]`).val('');
+        }
+        modal.hide();
         $('.tickets_table_list').removeClass('blur-sm');
     });
 });

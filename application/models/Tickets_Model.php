@@ -95,13 +95,17 @@ class Tickets_Model extends CI_Model
     public function get_many_by($limit = 0, $offset = 0, $count = false, $order_by='', $sort_by='Desc', $params = [])
     {
         // echo "limit is: ". $limit;
-        //  echo '<br>';
+        // echo '<br>';
         // echo '<br>';
         // echo "offset is: ".$offset;
         $this->_baseTicketQuery();
 
-         if (!empty($params['f_status'])) {
-        $this->db->where('tickets.status', $params['f_status']);
+        if (!empty($params['f_status'])) {
+            $this->db->where('tickets.status', $params['f_status']);
+        }
+
+        if(!empty($params['where'])){
+            $this->db->where($params['where'], NULL, FALSE);
         }
 
         if (!empty($params['f_priority'])) {
@@ -158,19 +162,23 @@ class Tickets_Model extends CI_Model
                 return $result = ['flag' => 1, 'message' => 'Ticket ID is missing.'];
             }
 
+            //check muna if existing yung id 
+
             $this->db->where('id', $post['ticket_id']);
             $this->db->where('status', 'for_approval');
-            $this->db->update('tickets', $update_fields);
+            $results = $this->db->update('tickets', $update_fields);
 
             $rows_changed = $this->db->affected_rows();
 
-            if($rows_changed < 1){
-                return ['flag' => 2, 'message' => 'Ticket ' . $post['ticket_id'] . ' was already updated.'];
+            if ($results === FALSE) {
+                return ['flag' => 0, 'message' => 'Ticket ' . $post['ticket_id'] . ' could not be approved. Please try again or contact support.'];
             }
 
-            if($rows_changed >= 1){
-                return ['flag' => 3, 'message' => 'Ticket ' . $post['ticket_id'] . ' was updated successfully.'];
+            if ($rows_changed > 0) {
+                return ['flag' => 3, 'message' => 'Ticket ' . $post['ticket_id'] . ' was approved successfully.'];
             }
+
+            return ['flag' => 2, 'message' => 'Ticket ' . $post['ticket_id'] . ' was already updated.'];
 
     }
 
@@ -480,9 +488,8 @@ class Tickets_Model extends CI_Model
 
     public function assign_empl($data = [])
     {
-        print_r($data);
+        // $this->dd($data);
         $assigned_emp = [];
-        $flag;
 
         $this->db->trans_start();
         
@@ -498,19 +505,22 @@ class Tickets_Model extends CI_Model
                 }
             }
         // $this->dd($assigned_emp);
-
-        $this->db->insert_batch('ticket_assigned', $assigned_emp);
-        $result = $this->db->affected_rows() > 0;
+        $inserted = $this->db->insert_batch('ticket_assigned', $assigned_emp);
+        // $result = $this->db->affected_rows() > 0;
+        // print_r($assigned_emp);
+        // print_r("insert result ". $inserted);
         
-        if($result > 0){
+        if($inserted){
+            //since sa isang ticket id lang siya di na need mag for each
             $ticket_id = $assigned_emp[0]['ticket_id'];
-
             $assigned_status = ['status' => 'assigned'];
             $this->db->where('id',  $ticket_id);  
-            $this->db->update('tickets', $assigned_status);
+            $result = $this->db->update('tickets', $assigned_status);
         }
 
         $this->db->trans_complete();
+
+        print_r($this->db->trans_status()   );
     }
 
     // ─── ASSIGN EMPLOYEE (first-time INSERT) ─────────────────────────────────────
