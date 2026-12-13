@@ -169,11 +169,6 @@ class Pages extends MY_Controller
 
     //------------------------------------TABLE PAGES---------------------------------------------------------------------/
 
-    public function displaynavbar(){
-        $this->load->view('pages/index');
-    }
-
-
     public function displayApprvlPgs(){
         $this->require_permission('tickets.approve');
         $data['crtdTickets'] = $this->Tickets_Model->getForApprovalTickets();

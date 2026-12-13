@@ -67,21 +67,6 @@ $route['tickets/working/(:num)'] = 'Tickets/strtWrking/$1';
 // ─── LOGOUT ──────────────────────────────────────────────────────────────────
 $route['Logout'] = 'AuthProcess/Logout';
 
-// ─── Refactored files ─────────────────────────────────────────────────────────
-
-$route['refactored'] = 'Tickets/refactoredTckttables';
-$route['test/ajax'] = 'Tickets/testing';
-// $route['test/page2/(:num)'] = 'Tickets/pagination_page2/$1';
-$route['test/page2/(:num)/(:num)'] = 'Tickets/pagination_pages/$1/$2';
-
-$route['test/pageCount'] = 'Tickets/pageCount';
-
-$route['get/all/forPagination'] = 'Tickets/getallForPagination';
-
-// ─── Testing files ─────────────────────────────────────────────────────────
-$route['example_form'] = 'Pages/displayFormPage';
-$route['example_to_controller'] = 'Tickets/controller_for_batch_update';
-
 // ─── new creatiton of ticket ─────────────────────────────────────────────────────────
 
 //display means show the UI
@@ -94,9 +79,8 @@ $route['filterTicket'] = 'Tickets/filter_tickets';
 $route['create/tickets'] = 'Pages/create_ticket';
 $route['ticket/creation'] = 'Tickets/ticket_creation';
 
-//ticket/action/id
-$route['ticket/(:any)/(:any)'] = 'Tickets/$1/$2';
-$route['view/ticxkss'] = 'Tickets/new_view';
+//ticket view
+$route['ticket/view/(:num)'] = 'Tickets/view/$1';
 
 //ticket status
 $route['approved/ticket'] = 'Tickets/approvedTicket';

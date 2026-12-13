@@ -364,117 +364,6 @@
             redirect('tickets/details/view/' . $tckt_id);
         }
 
-        // ─── TICKETS TABLE REFACTORED ───────────────────────────────────
-
-        public function refactoredTckttables()
-        {
-
-            $data['tickets'] = $this->Tickets_Model->getTickets();
-            $this->load->view('pages/navbar');
-            $this->load->view('pages/refactsTckttable', $data);
-
-            $this->load->library('pagination');
-
-            $config['base_url'] = 'http://localhost/Projects/TICKETING_SYSTEM/';
-            $config['total_rows'] = 200;
-            $config['per_page'] = 20;
-
-            $this->pagination->initialize($config);
-
-            echo $this->pagination->create_links();
-        }
-
-        public function testing(){
-
-            $getData = true;
-
-            if ($getData === true) {
-                echo json_encode(['result' => $getData]);
-                return;
-            }
-        }
-
-        public function pagination_pages($lims, $offs)
-        {
-            $data = $this->Tickets_Model->paginations($lims, $offs);
-
-            if ($data){
-                echo json_encode(['result' => $data]);
-                return;
-            }
-        }
-
-        public function pageCount(){
-            $data = $this->Tickets_Model->getTickets();
-            // $this->load->view('pages/navbar');
-            // $this->load->view('pages/refactsTckttable', $data);
-
-            if($data){
-                echo json_encode($data);
-                return; 
-            }
-        
-        }
-
-        public function getallForPagination()
-        {
-            $data = $this->Tickets_Model->getallForPagination();
-
-            if($data){
-                echo json_encode($data); 
-                //turns the php data to JSON sino ba si json siya ba si json tatum?
-                return; 
-            }
-        
-        }
-
-        // public function getDataexample(){
-        //      $data = $this->Tickets_Model->();
-        // }
-
-        public function controller_for_batch_update()
-        {
-            if (!$this->input->is_ajax_request()) {
-                show_404();
-            }
-
-            $data = $this->input->post('data');
-            // $data = ['adxyz' => ['name' => 'sadfsdfsd', 'email' => ..., ...], 'abcd' => [...]]
-
-            if (empty($data)) {
-                $this->output
-                    ->set_status_header(400)
-                    ->set_content_type('application/json')
-                    ->set_output(json_encode(['status' => 'error', 'message' => 'No data received']));
-                return;
-            }
-
-            foreach ($data as $student_id => $student) {
-                // save/update each student row here
-            }
-
-            $response = ['status' => 'success'];
-
-            $this->output
-                ->set_content_type('application/json');
-        }
-
-        public function applyTicketFilters($limit = 0, $stats = 'on going'){
-            $post = [];
-            // $post =[
-            //     'limit' => 15
-            // ];
-            // if (!$this->input->is_ajax_request()) {
-            //     show_404();
-            // }
-            $post['where'] = [
-                'status' => $stats
-            ];
-
-            $data['crtdTickets'] = $this->Tickets_Model->get_many_by($limit);
-            $this->load->view('pages/tickets/posts', $data);
-        }
-
         public function filter_tickets(){
             $this->require_permission('tickets.view');
             $post = $this->input->post();
@@ -599,10 +488,6 @@
             }
         }
 
-        public function new_view(){
-            $this->load->view('pages/view_ticket/index');
-        }
-        
         private function createPagination($params = [], $offset = null){
 
             if ($offset === null) {
