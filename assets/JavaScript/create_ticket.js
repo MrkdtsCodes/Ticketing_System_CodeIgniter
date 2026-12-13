@@ -1,130 +1,407 @@
 $(function () {
-    const base_url = 'http://localhost/Projects/TICKETING_SYSTEM/';
-    const ALLOWED_EXT = ['gif', 'jpg', 'jpeg', 'png', 'webp', 'pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'csv', 'zip', 'rar'];
-    const MAX_BYTES = 5 * 1024 * 1024; // 5MB
+    const root = document.getElementById('crt-ticket-root');
+    const base_url = (root && root.dataset.baseUrl)
+        ? root.dataset.baseUrl
+        : 'http://localhost/Projects/TICKETING_SYSTEM/';
 
-    const selectedDeptId = $('#department_dropdown').data('selected_id');
+    const ALLOWED_EXT = ['gif', 'jpg', 'jpeg', 'png', 'webp', 'pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'csv', 'zip', 'rar'];
+    const MAX_BYTES = (root && root.dataset.maxBytes) ? parseInt(root.dataset.maxBytes, 10) : 5 * 1024 * 1024;
+    const MAX_LABEL = (root && root.dataset.maxLabel) ? root.dataset.maxLabel : '5 MB';
+
+    const form = document.getElementById('create_ticket_form');
+    if (!form) return;
+
+    const subjectInput = form.querySelector('[name="subject"]');
+    const descriptionInput = form.querySelector('[name="description"]');
+    const deptSelect = document.getElementById('department_dropdown');
+    const selectedDeptId = deptSelect ? (deptSelect.dataset.selected_id || '') : '';
+
+    const subjectCounter = document.getElementById('subject_counter');
+    const descriptionCounter = document.getElementById('description_counter');
+
+    const errorSubject = document.getElementById('error_subject');
+    const errorDescription = document.getElementById('error_description');
+    const errorDept = document.getElementById('error_depertment');
+    const retryDeptBtn = document.getElementById('retryDeptLoadBtn');
+
     const fileInput = document.getElementById('fileInput');
+    const dropzone = document.getElementById('fileDropzone');
     const previewContainer = document.getElementById('filePreviewContainer');
+    const summaryBar = document.getElementById('fileSummaryBar');
+    const summaryText = document.getElementById('fileSummaryText');
+    const clearFilesBtn = document.getElementById('clearFilesBtn');
+    const warningBanner = document.getElementById('fileWarningBanner');
+    const warningText = document.getElementById('fileWarningText');
+    const dismissWarningBtn = document.getElementById('dismissFileWarning');
+
+    const successBanner = document.getElementById('crtSuccessBanner');
+    const successMessage = document.getElementById('crtSuccessMessage');
+    const successLink = document.getElementById('crtSuccessLink');
+    const dismissSuccessBtn = document.getElementById('dismissSuccessBanner');
+
+    const errorBanner = document.getElementById('crtErrorBanner');
+    const errorMessage = document.getElementById('crtErrorMessage');
+    const dismissErrorBtn = document.getElementById('dismissErrorBanner');
+
+    const submitBtn = document.getElementById('submitTicketBtn') || form.querySelector('[type="submit"]');
+    const submitSpinner = document.getElementById('submitSpinner');
+    const submitIcon = document.getElementById('submitIcon');
+    const submitLabel = document.getElementById('submitLabel');
+
+    let attachedFiles = [];
+    let departmentsReady = false;
+    let isSubmitting = false;
 
     function formatSize(bytes) {
         if (bytes < 1024) return bytes + ' B';
         if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
-        return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+        return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+    }
+
+    function updateCounters() {
+        if (subjectCounter && subjectInput) {
+            const len = subjectInput.value.length;
+            subjectCounter.textContent = len + (len === 1 ? ' char' : ' chars');
+        }
+        if (descriptionCounter && descriptionInput) {
+            const len = descriptionInput.value.length;
+            descriptionCounter.textContent = len + (len === 1 ? ' char' : ' chars');
+        }
+    }
+
+    function setFieldError(el, errEl, message) {
+        if (errEl) errEl.textContent = message;
+        if (!el) return;
+        if (message) {
+            el.classList.add('is-invalid');
+            el.setAttribute('aria-invalid', 'true');
+        } else {
+            el.classList.remove('is-invalid');
+            el.setAttribute('aria-invalid', 'false');
+        }
+    }
+
+    function showFileWarning(msg) {
+        if (!warningBanner || !warningText) return;
+        if (msg) {
+            warningText.textContent = msg;
+            warningBanner.hidden = false;
+        } else {
+            warningText.textContent = '';
+            warningBanner.hidden = true;
+        }
+    }
+
+    function showSuccessBanner(message, ticketId) {
+        if (!successBanner || !successMessage) return;
+        successMessage.textContent = message;
+        if (successLink) {
+            if (ticketId) {
+                successLink.href = base_url + 'ticket/view/' + encodeURIComponent(ticketId);
+                successLink.hidden = false;
+            } else {
+                successLink.hidden = true;
+            }
+        }
+        successBanner.hidden = false;
+        if (errorBanner) errorBanner.hidden = true;
+    }
+
+    function showErrorBanner(message) {
+        if (!errorBanner || !errorMessage) return;
+        errorMessage.textContent = message;
+        errorBanner.hidden = false;
+        if (successBanner) successBanner.hidden = true;
+    }
+
+    function setSubmitState(loading) {
+        isSubmitting = loading;
+        if (submitBtn) {
+            submitBtn.disabled = loading;
+        }
+        if (submitSpinner) submitSpinner.hidden = !loading;
+        if (submitIcon) submitIcon.hidden = loading;
+        if (submitLabel) submitLabel.textContent = loading ? 'Submitting...' : 'Submit Ticket';
+    }
+
+    function syncFileInput() {
+        if (!fileInput) return;
+        const dt = new DataTransfer();
+        attachedFiles.forEach((f) => dt.items.add(f));
+        fileInput.files = dt.files;
     }
 
     function renderFilePreview() {
-        if (!fileInput || !previewContainer) return;
+        if (!previewContainer) return;
         previewContainer.innerHTML = '';
 
-        Array.from(fileInput.files).forEach((file, index) => {
-            const chip = document.createElement('div');
-            chip.className = 'inline-flex items-center gap-2 bg-[#292F38] border border-[#414955] text-[#E6E9EF] text-xs px-3 py-1.5 rounded-lg mr-2 mb-2';
+        if (attachedFiles.length === 0) {
+            if (summaryBar) summaryBar.hidden = true;
+            return;
+        }
 
-            const name = document.createElement('span');
-            name.textContent = `${file.name} (${formatSize(file.size)})`;
+        if (summaryBar && summaryText) {
+            const totalBytes = attachedFiles.reduce((sum, f) => sum + f.size, 0);
+            summaryText.textContent = attachedFiles.length + (attachedFiles.length === 1 ? ' file' : ' files') + ' attached \u00b7 ' + formatSize(totalBytes);
+            summaryBar.hidden = false;
+        }
 
-            const rm = document.createElement('button');
-            rm.type = 'button';
-            rm.textContent = '×';
-            rm.className = 'text-[#EB949D] hover:text-[#DF6B77] font-semibold leading-none';
-            rm.addEventListener('click', () => {
-                const dt = new DataTransfer();
-                Array.from(fileInput.files).forEach((f, i) => {
-                    if (i !== index) dt.items.add(f);
-                });
-                fileInput.files = dt.files;
+        attachedFiles.forEach((file, index) => {
+            const ext = (file.name.split('.').pop() || 'FILE').toUpperCase().slice(0, 5);
+
+            const row = document.createElement('div');
+            row.className = 'crt-file-row';
+
+            const info = document.createElement('div');
+            info.className = 'crt-file-info';
+
+            const badge = document.createElement('span');
+            badge.className = 'crt-file-badge';
+            badge.textContent = ext;
+
+            const textWrap = document.createElement('div');
+            textWrap.className = 'crt-file-text';
+
+            const nameEl = document.createElement('span');
+            nameEl.className = 'crt-file-name';
+            nameEl.textContent = file.name;
+            nameEl.title = file.name;
+
+            const sizeEl = document.createElement('span');
+            sizeEl.className = 'crt-file-size';
+            sizeEl.textContent = formatSize(file.size);
+
+            textWrap.appendChild(nameEl);
+            textWrap.appendChild(sizeEl);
+            info.appendChild(badge);
+            info.appendChild(textWrap);
+
+            const removeBtn = document.createElement('button');
+            removeBtn.type = 'button';
+            removeBtn.className = 'crt-file-remove';
+            removeBtn.setAttribute('aria-label', 'Remove ' + file.name);
+            removeBtn.innerHTML = '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" x2="6" y1="6" y2="18"/><line x1="6" x2="18" y1="6" y2="18"/></svg>';
+            removeBtn.addEventListener('click', () => {
+                attachedFiles.splice(index, 1);
+                syncFileInput();
                 renderFilePreview();
             });
 
-            chip.appendChild(name);
-            chip.appendChild(rm);
-            previewContainer.appendChild(chip);
+            row.appendChild(info);
+            row.appendChild(removeBtn);
+            previewContainer.appendChild(row);
         });
     }
 
-    function validateFiles() {
-        if (!fileInput || !fileInput.files.length) return true;
-        const dt = new DataTransfer();
+    function addFiles(fileList) {
+        if (!fileList || !fileList.length) return;
         const rejected = [];
 
-        Array.from(fileInput.files).forEach((file) => {
+        Array.from(fileList).forEach((file) => {
             const ext = (file.name.split('.').pop() || '').toLowerCase();
             if (!ALLOWED_EXT.includes(ext)) {
                 rejected.push(`${file.name} (unsupported type)`);
-            } else if (file.size > MAX_BYTES) {
-                rejected.push(`${file.name} (over 5MB)`);
-            } else {
-                dt.items.add(file);
+                return;
+            }
+            if (file.size > MAX_BYTES) {
+                rejected.push(`${file.name} (exceeds ${MAX_LABEL})`);
+                return;
+            }
+            const duplicate = attachedFiles.some(
+                (existing) => existing.name === file.name && existing.size === file.size && existing.lastModified === file.lastModified
+            );
+            if (!duplicate) {
+                attachedFiles.push(file);
             }
         });
 
-        if (rejected.length) {
-            fileInput.files = dt.files;
-            const msg = 'Skipped invalid file(s): ' + rejected.join(', ');
-            if (window.notify) window.notify.warning(msg);
-            else alert(msg);
-        }
-
+        syncFileInput();
         renderFilePreview();
-        return true;
+
+        if (rejected.length) {
+            const msg = 'Skipped: ' + rejected.join(', ');
+            showFileWarning(msg);
+            if (window.notify) window.notify.warning(msg);
+        } else {
+            showFileWarning('');
+        }
     }
 
     if (fileInput) {
-        fileInput.addEventListener('change', validateFiles);
+        fileInput.addEventListener('change', () => {
+            if (fileInput.files && fileInput.files.length) {
+                addFiles(fileInput.files);
+            }
+        });
+    }
+
+    if (dropzone) {
+        ['dragenter', 'dragover'].forEach((evt) => {
+            dropzone.addEventListener(evt, (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                dropzone.classList.add('is-dragover');
+            });
+        });
+        ['dragleave', 'drop'].forEach((evt) => {
+            dropzone.addEventListener(evt, (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                dropzone.classList.remove('is-dragover');
+            });
+        });
+        dropzone.addEventListener('drop', (e) => {
+            if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+                addFiles(e.dataTransfer.files);
+            }
+        });
+    }
+
+    if (clearFilesBtn) {
+        clearFilesBtn.addEventListener('click', () => {
+            attachedFiles = [];
+            syncFileInput();
+            renderFilePreview();
+            showFileWarning('');
+        });
+    }
+
+    if (dismissWarningBtn) {
+        dismissWarningBtn.addEventListener('click', () => showFileWarning(''));
+    }
+    if (dismissSuccessBtn && successBanner) {
+        dismissSuccessBtn.addEventListener('click', () => { successBanner.hidden = true; });
+    }
+    if (dismissErrorBtn && errorBanner) {
+        dismissErrorBtn.addEventListener('click', () => { errorBanner.hidden = true; });
     }
 
     // Load department dropdown options
-    $.ajax({
-        url: base_url + 'Pages/dsplyDept',
-        type: 'GET',
-        dataType: 'json',
-        success: function (response) {
-            let optionsHtml = '<option value="" disabled selected>Select Department</option>';
-            response.forEach((dept) => {
-                const isSelected = String(dept.id) === String(selectedDeptId) ? 'selected' : '';
-                optionsHtml += `<option value="${dept.id}" ${isSelected}>${dept.dept_name}</option>`;
-            });
-            $('#department_dropdown').html(optionsHtml);
-        },
-        error: function (error) {
-            console.error('Department load error:', error);
-        },
-    });
+    function loadDepartments() {
+        if (!deptSelect) return;
+        departmentsReady = false;
+        deptSelect.innerHTML = '<option value="" disabled selected>Loading departments...</option>';
+        if (retryDeptBtn) retryDeptBtn.hidden = true;
+        setFieldError(deptSelect, errorDept, '');
+
+        $.ajax({
+            url: base_url + 'Pages/dsplyDept',
+            type: 'GET',
+            dataType: 'json',
+            success: function (response) {
+                const list = Array.isArray(response) ? response : [];
+                deptSelect.innerHTML = '';
+
+                const placeholder = document.createElement('option');
+                placeholder.value = '';
+                placeholder.disabled = true;
+                placeholder.selected = !selectedDeptId;
+                placeholder.textContent = 'Select department';
+                deptSelect.appendChild(placeholder);
+
+                list.forEach((dept) => {
+                    const opt = document.createElement('option');
+                    opt.value = dept.id;
+                    opt.textContent = dept.dept_name;
+                    if (String(dept.id) === String(selectedDeptId)) {
+                        opt.selected = true;
+                    }
+                    deptSelect.appendChild(opt);
+                });
+
+                deptSelect.disabled = false;
+                deptSelect.removeAttribute('disabled');
+                departmentsReady = true;
+                setSubmitState(false);
+            },
+            error: function (error) {
+                console.error('Department load error:', error);
+                deptSelect.innerHTML = '<option value="" disabled selected>Unable to load departments</option>';
+                departmentsReady = false;
+                setFieldError(deptSelect, errorDept, 'Failed to load department list.');
+                if (retryDeptBtn) retryDeptBtn.hidden = false;
+                setSubmitState(false);
+            },
+        });
+    }
+
+    if (retryDeptBtn) {
+        retryDeptBtn.addEventListener('click', loadDepartments);
+    }
+
+    if (subjectInput) {
+        subjectInput.addEventListener('input', () => {
+            updateCounters();
+            if (subjectInput.value.trim() !== '') setFieldError(subjectInput, errorSubject, '');
+        });
+    }
+
+    if (descriptionInput) {
+        descriptionInput.addEventListener('input', () => {
+            updateCounters();
+            if (descriptionInput.value.trim() !== '') setFieldError(descriptionInput, errorDescription, '');
+        });
+    }
+
+    if (deptSelect) {
+        deptSelect.addEventListener('change', () => {
+            if (deptSelect.value) setFieldError(deptSelect, errorDept, '');
+        });
+    }
 
     $('#create_ticket_form').on('reset', function () {
-        if (previewContainer) previewContainer.innerHTML = '';
-        $('#error_subject, #error_description, #error_depertment').text('');
+        attachedFiles = [];
+        setTimeout(() => {
+            syncFileInput();
+            renderFilePreview();
+            showFileWarning('');
+            setFieldError(subjectInput, errorSubject, '');
+            setFieldError(descriptionInput, errorDescription, '');
+            setFieldError(deptSelect, errorDept, '');
+            if (errorBanner) errorBanner.hidden = true;
+            updateCounters();
+        }, 0);
     });
 
     $('#create_ticket_form').on('submit', async function (event) {
         event.preventDefault();
+        if (isSubmitting) return;
 
-        const form = this;
-        const subject = $("[name='subject']").val().trim();
-        const description = $("[name='description']").val().trim();
-        const dept = $('[name="department"]').val();
+        const subject = subjectInput ? subjectInput.value.trim() : '';
+        const description = descriptionInput ? descriptionInput.value.trim() : '';
+        const dept = deptSelect ? deptSelect.value : '';
 
-        $('#error_subject, #error_description, #error_depertment').text('');
-        let isValid = true;
+        if (errorBanner) errorBanner.hidden = true;
+        let firstInvalid = null;
 
         if (subject === '') {
-            $('#error_subject').text('Subject is required').addClass('text-[#EB949D]');
-            isValid = false;
+            setFieldError(subjectInput, errorSubject, 'Enter a subject for this ticket.');
+            firstInvalid = firstInvalid || subjectInput;
+        } else {
+            setFieldError(subjectInput, errorSubject, '');
         }
+
         if (description === '') {
-            $('#error_description').text('Description is required').addClass('text-[#EB949D]');
-            isValid = false;
+            setFieldError(descriptionInput, errorDescription, 'Describe the issue before submitting.');
+            firstInvalid = firstInvalid || descriptionInput;
+        } else {
+            setFieldError(descriptionInput, errorDescription, '');
         }
+
         if (!dept) {
-            $('#error_depertment').text('Please select a department').addClass('text-[#EB949D]');
-            isValid = false;
+            setFieldError(deptSelect, errorDept, 'Select the department in charge.');
+            firstInvalid = firstInvalid || deptSelect;
+        } else {
+            setFieldError(deptSelect, errorDept, '');
         }
-        if (!isValid) return;
+
+        if (firstInvalid) {
+            firstInvalid.focus();
+            return;
+        }
 
         const formdata = new FormData(form);
-        const submitBtn = $(form).find('[type="submit"]');
-        submitBtn.prop('disabled', true);
+        setSubmitState(true);
 
         try {
             const response = await fetch(base_url + 'ticket/creation', {
@@ -135,9 +412,9 @@ $(function () {
             const data = await response.json().catch(() => ({}));
 
             if (!response.ok || !data.success) {
-                const errMsg = data.message || 'Could not create ticket.';
+                const errMsg = data.message || 'Could not create ticket. Please try again.';
+                showErrorBanner(errMsg);
                 if (window.notify) window.notify.error(errMsg);
-                else alert(errMsg);
                 return;
             }
 
@@ -145,17 +422,20 @@ $(function () {
                 ? `${data.message} (${data.attachments_count} attachment${data.attachments_count > 1 ? 's' : ''})`
                 : data.message;
 
+            showSuccessBanner(okMsg, data.ticket_id);
             if (window.notify) window.notify.success(okMsg);
-            else alert(okMsg);
 
             form.reset();
-            if (previewContainer) previewContainer.innerHTML = '';
         } catch (error) {
             console.error(error);
-            if (window.notify) window.notify.error('Network error while uploading ticket.');
-            else alert('Network error while uploading ticket.');
+            const netErr = 'Network error while submitting ticket. Please check your connection and try again.';
+            showErrorBanner(netErr);
+            if (window.notify) window.notify.error(netErr);
         } finally {
-            submitBtn.prop('disabled', false);
+            setSubmitState(false);
         }
     });
+
+    updateCounters();
+    loadDepartments();
 });

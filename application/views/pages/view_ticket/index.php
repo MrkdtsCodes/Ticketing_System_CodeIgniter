@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="<?= base_url('assets/CSS/theme.css') ?>" />
+    <link rel="stylesheet" href="<?= base_url('assets/CSS/theme.css') ?>?v=<?= @filemtime(FCPATH . 'assets/CSS/theme.css') ?: '1' ?>" />
 </head>
 <body class="min-h-screen">
     <?php if (!empty($error)) : ?>

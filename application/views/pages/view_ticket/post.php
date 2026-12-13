@@ -36,7 +36,7 @@
     </div>
 
     <div id="tabledata"
-        class="relative w-full bg-[#303741] rounded-[14px] border border-[#414955] shadow-[0_2px_6px_rgba(11,14,20,0.24),0_8px_20px_-8px_rgba(11,14,20,0.26)] overflow-hidden">
+        class="relative w-full bg-[#303741] rounded-[14px] border border-[#414955] shadow-[var(--sd-shadow-card)] overflow-hidden">
 
         <!-- HEADER -->
         <div class="px-6 lg:px-8 py-5 border-b border-[#414955] bg-[#292F38] flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
@@ -185,7 +185,7 @@
                         </p>
                     </div>
 
-                    <div class="bg-[#292F38] p-4">
+                    <div class="bg-[#292F38] p-4 xl:col-span-2">
                         <p class="<?= $label ?>">Ticket age</p>
                         <p class="text-sm font-medium text-[#E6E9EF] tabular-nums"><?= isset($ticket_data['Ticket_Age']) ? (int) $ticket_data['Ticket_Age'] . ' days' : '—' ?></p>
                     </div>
@@ -246,7 +246,7 @@
                                 </a>
                             <?php endforeach; ?>
                         <?php else: ?>
-                            <div class="xl:col-span-2 rounded-xl border border-dashed border-[#414955] bg-[#292F38]/60 px-4 py-6 text-center text-xs text-[#A1AAB7]">
+                            <div class="xl:col-span-2 rounded-xl border border-dashed border-[#414955] bg-[#292F38] px-4 py-6 text-center text-xs text-[#A1AAB7]">
                                 No attachments uploaded yet.
                             </div>
                         <?php endif; ?>

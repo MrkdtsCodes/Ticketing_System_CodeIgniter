@@ -1,3 +1,42 @@
+<?php
+$parseIniBytes = function ($val) {
+    $val = trim((string) $val);
+    if ($val === '') {
+        return 0;
+    }
+    $unit = strtolower(substr($val, -1));
+    $num  = (float) $val;
+    if ($unit === 'g') return (int) ($num * 1024 * 1024 * 1024);
+    if ($unit === 'm') return (int) ($num * 1024 * 1024);
+    if ($unit === 'k') return (int) ($num * 1024);
+    return (int) $num;
+};
+
+$appMaxBytes = 5 * 1024 * 1024;
+$phpIniBytes = $parseIniBytes(ini_get('upload_max_filesize'));
+$effectiveMaxBytes = ($phpIniBytes > 0 && $phpIniBytes < $appMaxBytes) ? $phpIniBytes : $appMaxBytes;
+$effectiveMaxLabel = ($effectiveMaxBytes >= 1024 * 1024)
+    ? rtrim(rtrim(number_format($effectiveMaxBytes / (1024 * 1024), 1), '0'), '.') . ' MB'
+    : round($effectiveMaxBytes / 1024) . ' KB';
+
+$departmentsList = isset($departments) && is_array($departments) ? $departments : [];
+
+$errTitle = function_exists('form_error') ? trim(strip_tags((string) form_error('ticket_title'))) : '';
+$errBody  = function_exists('form_error') ? trim(strip_tags((string) form_error('ticket_body'))) : '';
+$errDept  = function_exists('form_error') ? trim(strip_tags((string) form_error('departments'))) : '';
+$errFile  = function_exists('form_error') ? trim(strip_tags((string) form_error('userfile'))) : '';
+
+$oldTitle = function_exists('set_value') ? set_value('ticket_title', '', false) : '';
+$oldBody  = function_exists('set_value') ? set_value('ticket_body', '', false) : '';
+
+$requesterName = '';
+if (isset($this->session)) {
+    $requesterName = trim((string) $this->session->userdata('firstname') . ' ' . (string) $this->session->userdata('lastname'));
+}
+if ($requesterName === '') {
+    $requesterName = 'Current User';
+}
+?>
 <!DOCTYPE html>
 <html lang="en">
 
@@ -5,176 +44,525 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Create Ticket — Ticketing System</title>
+    <link rel="stylesheet" href="<?= base_url('assets/CSS/create_ticket.css') ?>?v=<?= @filemtime(FCPATH . 'assets/CSS/create_ticket.css') ?: '1' ?>" />
 </head>
 
 <body class="min-h-screen">
 
-    <main class="pt-24 pb-12 px-5 sm:px-6 lg:px-8 max-w-6xl mx-auto">
+    <main class="crt-root" id="crt-ticket-root" data-max-bytes="<?= (int) $effectiveMaxBytes ?>" data-max-label="<?= html_escape($effectiveMaxLabel) ?>">
+
+        <header class="crt-header">
+            <a href="<?= base_url('all/tickets') ?>" class="crt-back-link">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="m15 18-6-6 6-6" />
+                </svg>
+                Back to Tickets
+            </a>
+
+            <div class="crt-title-row">
+                <div>
+                    <h1 class="crt-title">Create Ticket</h1>
+                    <p class="crt-subtitle">Describe the issue and route it to the responsible department for review.</p>
+                </div>
+                <span class="crt-required-legend">
+                    <span class="crt-req-mark" aria-hidden="true">*</span> Required fields
+                </span>
+            </div>
+        </header>
 
         <?php if (!empty($error)) : ?>
-            <div role="alert" class="mb-4 flex items-center gap-2.5 bg-[#DF6B77]/12 border border-[#DF6B77]/35 rounded-xl px-4 py-3 text-sm text-[#EB949D]">
-                <svg class="w-4 h-4 shrink-0 text-[#DF6B77]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>
-                <?= $error ?>
+            <div role="alert" class="crt-alert crt-alert--error">
+                <div class="crt-alert-body">
+                    <svg class="crt-alert-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="10" />
+                        <line x1="12" x2="12" y1="8" y2="12" />
+                        <line x1="12" x2="12.01" y1="16" y2="16" />
+                    </svg>
+                    <span><?= html_escape($error) ?></span>
+                </div>
             </div>
         <?php endif; ?>
 
-        <form action="<?php echo base_url('tickets/send') ?>" method="POST" enctype="multipart/form-data">
-            <div class="bg-[#303741] border border-[#414955] rounded-[14px] p-6 md:p-8 shadow-[0_2px_6px_rgba(11,14,20,0.24),0_8px_20px_-8px_rgba(11,14,20,0.26)]">
+        <form id="create_ticket_standard_form"
+              action="<?= base_url('tickets/send') ?>"
+              method="POST"
+              enctype="multipart/form-data"
+              novalidate>
 
-                <div class="flex items-center gap-3 mb-7 border-b border-[#414955] pb-4">
-                    <div class="w-9 h-9 rounded-xl bg-[#292F38] border border-[#414955] flex items-center justify-center text-[#5B8DEF]">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M9 13h6m-3-3v6m5 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z">
-                            </path>
-                        </svg>
-                    </div>
-                    <div>
-                        <h1 class="text-lg font-semibold tracking-[-0.02em] text-[#E6E9EF]">Create Ticket</h1>
-                        <p class="text-xs text-[#A1AAB7]">Log a new request and route it to the responsible department.</p>
-                    </div>
+            <div class="crt-grid">
+
+                <!-- Primary Ticket Content -->
+                <div class="crt-panel">
+
+                    <section class="crt-panel-section" aria-labelledby="crt-details-heading">
+                        <h2 id="crt-details-heading" class="crt-section-heading">Ticket Details</h2>
+
+                        <div class="crt-stack">
+
+                            <div class="crt-field">
+                                <div class="crt-label-row">
+                                    <label for="ticket_title" class="crt-label">
+                                        Subject <span class="crt-req-mark" aria-hidden="true">*</span>
+                                    </label>
+                                    <span id="subject_counter" class="crt-counter" aria-live="polite">0 chars</span>
+                                </div>
+                                <input
+                                    type="text"
+                                    id="ticket_title"
+                                    name="ticket_title"
+                                    required
+                                    autocomplete="off"
+                                    placeholder="e.g., Unable to access shared network folder"
+                                    value="<?= html_escape($oldTitle) ?>"
+                                    aria-invalid="<?= $errTitle !== '' ? 'true' : 'false' ?>"
+                                    aria-describedby="ticket_title_help error_ticket_title"
+                                    class="crt-input<?= $errTitle !== '' ? ' is-invalid' : '' ?>"
+                                />
+                                <p id="ticket_title_help" class="crt-help">Use a short, specific summary that helps staff triage your request quickly.</p>
+                                <small id="error_ticket_title" class="crt-error" role="alert"><?= html_escape($errTitle) ?></small>
+                            </div>
+
+                            <div class="crt-field">
+                                <div class="crt-label-row">
+                                    <label for="ticket_body" class="crt-label">
+                                        Description <span class="crt-req-mark" aria-hidden="true">*</span>
+                                    </label>
+                                    <span id="body_counter" class="crt-counter" aria-live="polite">0 chars</span>
+                                </div>
+                                <textarea
+                                    id="ticket_body"
+                                    name="ticket_body"
+                                    required
+                                    placeholder="Explain what happened, what you expected, and any error messages or steps to reproduce..."
+                                    aria-invalid="<?= $errBody !== '' ? 'true' : 'false' ?>"
+                                    aria-describedby="ticket_body_help error_ticket_body"
+                                    class="crt-textarea<?= $errBody !== '' ? ' is-invalid' : '' ?>"
+                                ><?= html_escape($oldBody) ?></textarea>
+                                <p id="ticket_body_help" class="crt-help">Include affected workstations, dates, or reference numbers when applicable.</p>
+                                <small id="error_ticket_body" class="crt-error" role="alert"><?= html_escape($errBody) ?></small>
+                            </div>
+
+                        </div>
+                    </section>
+
+                    <section class="crt-panel-section" aria-labelledby="crt-attachments-heading">
+                        <h2 id="crt-attachments-heading" class="crt-section-heading">
+                            Attachments <span class="crt-optional-tag">(Optional)</span>
+                        </h2>
+
+                        <div class="crt-field">
+                            <label for="fileInput" id="fileDropzone" class="crt-dropzone">
+                                <input
+                                    class="crt-dropzone-input"
+                                    name="userfile[]"
+                                    type="file"
+                                    id="fileInput"
+                                    multiple
+                                    accept=".gif,.jpg,.jpeg,.png,.webp,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip,.rar"
+                                    aria-describedby="file_upload_help error_userfile"
+                                />
+                                <svg class="crt-dropzone-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                                    <polyline points="17 8 12 3 7 8" />
+                                    <line x1="12" x2="12" y1="3" y2="15" />
+                                </svg>
+                                <span class="crt-dropzone-title">
+                                    <span class="crt-dropzone-cta">Choose files</span> or drag and drop here
+                                </span>
+                                <span id="file_upload_help" class="crt-dropzone-meta">
+                                    Images, PDF, Office docs, TXT/CSV, ZIP/RAR &middot; Max <?= html_escape($effectiveMaxLabel) ?> per file
+                                </span>
+                            </label>
+
+                            <div id="fileWarningBanner" role="status" class="crt-alert crt-alert--warning" hidden>
+                                <div class="crt-alert-body">
+                                    <svg class="crt-alert-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" />
+                                        <line x1="12" x2="12" y1="9" y2="13" />
+                                        <line x1="12" x2="12.01" y1="17" y2="17" />
+                                    </svg>
+                                    <span id="fileWarningText"></span>
+                                </div>
+                                <button type="button" id="dismissFileWarning" class="crt-alert-dismiss" aria-label="Dismiss attachment warning">&times;</button>
+                            </div>
+
+                            <small id="error_userfile" class="crt-error" role="alert"><?= html_escape($errFile) ?></small>
+
+                            <div id="fileSummaryBar" class="crt-file-summary" hidden>
+                                <span id="fileSummaryText"></span>
+                                <button type="button" id="clearFilesBtn" class="crt-file-clear">Remove all</button>
+                            </div>
+
+                            <div id="filePreviewContainer" class="crt-file-list" aria-live="polite"></div>
+                        </div>
+                    </section>
+
                 </div>
 
-                <div class="grid grid-cols-1 lg:grid-cols-3 gap-7">
+                <!-- Routing & Submission Sidebar -->
+                <aside class="crt-panel" aria-label="Ticket routing and submission">
 
-                    <div class="lg:col-span-2 space-y-5">
+                    <section class="crt-panel-section">
+                        <h2 class="crt-section-heading">Routing</h2>
 
-                        <div>
-                            <label class="block text-xs font-medium text-[#A1AAB7] mb-1.5">Subject <span class="text-[#DF6B77]">*</span></label>
-                            <input type="text" placeholder="Enter ticket subject..." name="ticket_title"
-                                class="w-full border border-[#414955] rounded-[10px] px-3.5 py-2.5 text-sm bg-[#292F38] text-[#E6E9EF] placeholder:text-[#8690A0] focus:outline-none focus:border-[#5B8DEF] focus:ring-2 focus:ring-[#5B8DEF]/25 transition-colors">
-                            <small class="text-[#EB949D] text-xs mt-1 block"><?php echo form_error('ticket_title') ?></small>
-                        </div>
-
-                        <div>
-                            <label class="block text-xs font-medium text-[#A1AAB7] mb-1.5">Description <span class="text-[#DF6B77]">*</span></label>
-                            <div class="rounded-[10px] border border-[#414955] bg-[#292F38] overflow-hidden focus-within:border-[#5B8DEF] focus-within:ring-2 focus-within:ring-[#5B8DEF]/25 transition-colors">
-                                <textarea
-                                    class="border-0 w-full h-56 p-3.5 text-sm bg-transparent text-[#E6E9EF] resize-y outline-none placeholder:text-[#8690A0]"
-                                    placeholder="Please describe your issue in detail..." name="ticket_body"></textarea>
-                            </div>
-                            <small class="text-[#EB949D] text-xs mt-1 block"><?php echo form_error('ticket_body') ?></small>
-                        </div>
-
-                        <div>
-                            <label class="block text-xs font-medium text-[#A1AAB7] mb-1.5" for="fileInput">
-                                Attachments <span class="text-[#8690A0]">(Optional)</span>
+                        <div class="crt-field">
+                            <label for="departments" class="crt-label">
+                                Department In-Charge <span class="crt-req-mark" aria-hidden="true">*</span>
                             </label>
-                            <input
-                                class="block w-full text-xs text-[#A1AAB7] border border-[#414955] rounded-[10px] cursor-pointer bg-[#292F38] focus:outline-none file:mr-4 file:py-2.5 file:px-4 file:rounded-l-[9px] file:border-0 file:text-xs file:font-medium file:bg-[#373F4B] file:text-[#E6E9EF] hover:file:bg-[#414955]"
-                                name="userfile[]" type="file" id="fileInput" multiple
-                                accept=".gif,.jpg,.jpeg,.png,.webp,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip,.rar">
-                            <p class="text-[11px] text-[#8690A0] mt-1">Allowed: images, PDF, Office docs, TXT/CSV, ZIP/RAR (max 5MB per file).</p>
-                            <small class="text-[#EB949D] text-xs mt-1 block"><?php echo form_error('userfile') ?></small>
-                            <div id="filePreviewContainer" class="mt-3 flex flex-wrap gap-2"></div>
-                        </div>
-
-                    </div>
-
-                    <div class="lg:col-span-1 space-y-5">
-
-                        <div>
-                            <label class="block text-xs font-medium text-[#A1AAB7] mb-1.5">Department In-Charge <span class="text-[#DF6B77]">*</span></label>
-                            <div class="relative">
-                                <select name="departments"
-                                    style="background-image: none !important;"
-                                    class="w-full h-10 border border-[#414955] rounded-[10px] pl-3.5 pr-9 text-sm bg-[#292F38] appearance-none text-[#E6E9EF] focus:outline-none focus:border-[#5B8DEF] focus:ring-2 focus:ring-[#5B8DEF]/25 transition-colors cursor-pointer">
-                                    <option value="" disabled selected class="bg-[#303741] text-[#A1AAB7]">Select Department</option>
-                                    <?php foreach ($departments as $departs): ?>
-                                        <option value="<?php echo $departs['id'] ?>" class="bg-[#303741] text-[#E6E9EF]"><?php echo html_escape($departs['dept_name']) ?></option>
-                                    <?php endforeach ?>
+                            <div class="crt-select-wrap">
+                                <select
+                                    id="departments"
+                                    name="departments"
+                                    required
+                                    aria-invalid="<?= $errDept !== '' ? 'true' : 'false' ?>"
+                                    aria-describedby="departments_help error_departments"
+                                    class="crt-select<?= $errDept !== '' ? ' is-invalid' : '' ?>"
+                                >
+                                    <option value="" disabled <?= (function_exists('set_select') && set_select('departments', '', true)) ? 'selected' : '' ?>>Select department</option>
+                                    <?php foreach ($departmentsList as $departs): ?>
+                                        <option value="<?= (int) $departs['id'] ?>" <?= function_exists('set_select') ? set_select('departments', (string) $departs['id']) : '' ?>>
+                                            <?= html_escape($departs['dept_name']) ?>
+                                        </option>
+                                    <?php endforeach; ?>
                                 </select>
-                                <svg class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#A1AAB7]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-                                <small class="text-[#EB949D] text-xs mt-1 block"><?php echo form_error('departments') ?></small>
+                                <svg class="crt-select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="m6 9 6 6 6-6" />
+                                </svg>
                             </div>
+                            <p id="departments_help" class="crt-help">Select the team responsible for handling this request.</p>
+                            <small id="error_departments" class="crt-error" role="alert"><?= html_escape($errDept) ?></small>
                         </div>
+                    </section>
 
-                        <div class="pt-3 flex flex-col gap-2.5">
-                            <button type="submit"
-                                class="sd-btn-primary w-full h-10 font-medium rounded-[10px] text-sm px-5">
-                                Submit Ticket
+                    <section class="crt-panel-section">
+                        <dl class="crt-meta-list">
+                            <div class="crt-meta-item">
+                                <dt class="crt-meta-label">Initial status</dt>
+                                <dd class="crt-meta-value">
+                                    <span class="sd-pill sd-pill--for_approval">
+                                        <span class="sd-pill-dot" aria-hidden="true"></span>
+                                        For Approval
+                                    </span>
+                                </dd>
+                            </div>
+                            <div class="crt-meta-item">
+                                <dt class="crt-meta-label">Submitted by</dt>
+                                <dd class="crt-meta-value" title="<?= html_escape($requesterName) ?>"><?= html_escape($requesterName) ?></dd>
+                            </div>
+                        </dl>
+                    </section>
+
+                    <section class="crt-panel-section">
+                        <div class="crt-actions">
+                            <button type="submit" id="submitTicketBtn" class="crt-btn sd-btn-primary">
+                                <span id="submitSpinner" class="crt-spinner" hidden aria-hidden="true"></span>
+                                <svg id="submitIcon" class="crt-btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M5 12h14" />
+                                    <path d="m12 5 7 7-7 7" />
+                                </svg>
+                                <span id="submitLabel">Submit Ticket</span>
                             </button>
 
-                            <input type="reset"
-                                class="sd-btn-secondary w-full h-10 text-center font-medium rounded-[10px] text-sm px-5 cursor-pointer"
-                                value="Clear">
+                            <button type="reset" id="resetTicketBtn" class="crt-btn sd-btn-secondary">
+                                Clear Form
+                            </button>
                         </div>
+                    </section>
 
-                    </div>
+                </aside>
 
-                </div>
             </div>
         </form>
 
     </main>
 
     <script>
-        const fileInput = document.getElementById('fileInput');
-        const previewContainer = document.getElementById('filePreviewContainer');
-        const ALLOWED_EXT = ['gif', 'jpg', 'jpeg', 'png', 'webp', 'pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'csv', 'zip', 'rar'];
-        const MAX_BYTES = 5 * 1024 * 1024;
+        (function () {
+            const root = document.getElementById('crt-ticket-root');
+            const form = document.getElementById('create_ticket_standard_form');
+            const titleInput = document.getElementById('ticket_title');
+            const bodyInput = document.getElementById('ticket_body');
+            const deptSelect = document.getElementById('departments');
+            const subjectCounter = document.getElementById('subject_counter');
+            const bodyCounter = document.getElementById('body_counter');
 
-        function formatFileSize(bytes) {
-            if (bytes < 1024) return bytes + ' B';
-            if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
-            return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
-        }
+            const errorTitle = document.getElementById('error_ticket_title');
+            const errorBody = document.getElementById('error_ticket_body');
+            const errorDept = document.getElementById('error_departments');
 
-        fileInput.addEventListener('change', function () {
-            const dt = new DataTransfer();
-            const skipped = [];
-            Array.from(fileInput.files).forEach((file) => {
-                const ext = (file.name.split('.').pop() || '').toLowerCase();
-                if (!ALLOWED_EXT.includes(ext)) skipped.push(file.name + ' (unsupported type)');
-                else if (file.size > MAX_BYTES) skipped.push(file.name + ' (over 5MB)');
-                else dt.items.add(file);
-            });
-            if (skipped.length) {
-                fileInput.files = dt.files;
-                const msg = 'Skipped: ' + skipped.join(', ');
-                if (window.notify) window.notify.warning(msg);
-                else alert(msg);
+            const fileInput = document.getElementById('fileInput');
+            const dropzone = document.getElementById('fileDropzone');
+            const previewContainer = document.getElementById('filePreviewContainer');
+            const summaryBar = document.getElementById('fileSummaryBar');
+            const summaryText = document.getElementById('fileSummaryText');
+            const clearFilesBtn = document.getElementById('clearFilesBtn');
+            const warningBanner = document.getElementById('fileWarningBanner');
+            const warningText = document.getElementById('fileWarningText');
+            const dismissWarningBtn = document.getElementById('dismissFileWarning');
+
+            const submitBtn = document.getElementById('submitTicketBtn');
+            const submitSpinner = document.getElementById('submitSpinner');
+            const submitIcon = document.getElementById('submitIcon');
+            const submitLabel = document.getElementById('submitLabel');
+
+            const ALLOWED_EXT = ['gif', 'jpg', 'jpeg', 'png', 'webp', 'pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'csv', 'zip', 'rar'];
+            const MAX_BYTES = parseInt(root.dataset.maxBytes || String(5 * 1024 * 1024), 10);
+            const MAX_LABEL = root.dataset.maxLabel || '5 MB';
+
+            let attachedFiles = [];
+            let isSubmitting = false;
+
+            function formatFileSize(bytes) {
+                if (bytes < 1024) return bytes + ' B';
+                if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+                return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
             }
-            updatePreviewUI();
-        });
 
-        function updatePreviewUI() {
-            previewContainer.innerHTML = '';
-
-            Array.from(fileInput.files).forEach((file, index) => {
-                const fileBox = document.createElement('div');
-                fileBox.className = 'inline-flex items-center gap-2 bg-[#292F38] border border-[#414955] text-[#E6E9EF] text-xs px-3 py-1.5 rounded-lg';
-
-                const fileNameText = document.createElement('span');
-                fileNameText.textContent = `${file.name} (${formatFileSize(file.size)})`;
-
-                const removeBtn = document.createElement('button');
-                removeBtn.textContent = '×';
-                removeBtn.type = 'button';
-                removeBtn.className = 'text-[#EB949D] hover:text-[#DF6B77] font-semibold leading-none';
-
-                removeBtn.onclick = function(event) {
-                    event.preventDefault();
-                    removeFileFromInput(index);
-                };
-
-                fileBox.appendChild(fileNameText);
-                fileBox.appendChild(removeBtn);
-                previewContainer.appendChild(fileBox);
-            });
-        }
-
-        function removeFileFromInput(indexToRemove) {
-            const dataTransfer = new DataTransfer();
-            const files = fileInput.files;
-            for (let i = 0; i < files.length; i++) {
-                if (i !== indexToRemove) {
-                    dataTransfer.items.add(files[i]);
+            function updateCounters() {
+                if (subjectCounter && titleInput) {
+                    const len = titleInput.value.length;
+                    subjectCounter.textContent = len + (len === 1 ? ' char' : ' chars');
+                }
+                if (bodyCounter && bodyInput) {
+                    const len = bodyInput.value.length;
+                    bodyCounter.textContent = len + (len === 1 ? ' char' : ' chars');
                 }
             }
-            fileInput.files = dataTransfer.files;
-            updatePreviewUI();
-        }
+
+            function setFieldError(el, errEl, message) {
+                if (!el || !errEl) return;
+                errEl.textContent = message;
+                if (message) {
+                    el.classList.add('is-invalid');
+                    el.setAttribute('aria-invalid', 'true');
+                } else {
+                    el.classList.remove('is-invalid');
+                    el.setAttribute('aria-invalid', 'false');
+                }
+            }
+
+            function showFileWarning(msg) {
+                if (!warningBanner || !warningText) return;
+                if (msg) {
+                    warningText.textContent = msg;
+                    warningBanner.hidden = false;
+                } else {
+                    warningText.textContent = '';
+                    warningBanner.hidden = true;
+                }
+            }
+
+            function syncFileInput() {
+                const dt = new DataTransfer();
+                attachedFiles.forEach((f) => dt.items.add(f));
+                fileInput.files = dt.files;
+            }
+
+            function renderFiles() {
+                previewContainer.innerHTML = '';
+
+                if (attachedFiles.length === 0) {
+                    summaryBar.hidden = true;
+                    return;
+                }
+
+                const totalBytes = attachedFiles.reduce((sum, f) => sum + f.size, 0);
+                summaryText.textContent = attachedFiles.length + (attachedFiles.length === 1 ? ' file' : ' files') + ' attached \u00b7 ' + formatFileSize(totalBytes);
+                summaryBar.hidden = false;
+
+                attachedFiles.forEach((file, index) => {
+                    const ext = (file.name.split('.').pop() || 'FILE').toUpperCase().slice(0, 5);
+
+                    const row = document.createElement('div');
+                    row.className = 'crt-file-row';
+
+                    const info = document.createElement('div');
+                    info.className = 'crt-file-info';
+
+                    const badge = document.createElement('span');
+                    badge.className = 'crt-file-badge';
+                    badge.textContent = ext;
+
+                    const textWrap = document.createElement('div');
+                    textWrap.className = 'crt-file-text';
+
+                    const nameEl = document.createElement('span');
+                    nameEl.className = 'crt-file-name';
+                    nameEl.textContent = file.name;
+                    nameEl.title = file.name;
+
+                    const sizeEl = document.createElement('span');
+                    sizeEl.className = 'crt-file-size';
+                    sizeEl.textContent = formatFileSize(file.size);
+
+                    textWrap.appendChild(nameEl);
+                    textWrap.appendChild(sizeEl);
+                    info.appendChild(badge);
+                    info.appendChild(textWrap);
+
+                    const removeBtn = document.createElement('button');
+                    removeBtn.type = 'button';
+                    removeBtn.className = 'crt-file-remove';
+                    removeBtn.setAttribute('aria-label', 'Remove ' + file.name);
+                    removeBtn.innerHTML = '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" x2="6" y1="6" y2="18"/><line x1="6" x2="18" y1="6" y2="18"/></svg>';
+                    removeBtn.addEventListener('click', function () {
+                        attachedFiles.splice(index, 1);
+                        syncFileInput();
+                        renderFiles();
+                    });
+
+                    row.appendChild(info);
+                    row.appendChild(removeBtn);
+                    previewContainer.appendChild(row);
+                });
+            }
+
+            function addFiles(fileList) {
+                const skipped = [];
+                Array.from(fileList || []).forEach((file) => {
+                    const ext = (file.name.split('.').pop() || '').toLowerCase();
+                    if (!ALLOWED_EXT.includes(ext)) {
+                        skipped.push(file.name + ' (unsupported type)');
+                        return;
+                    }
+                    if (file.size > MAX_BYTES) {
+                        skipped.push(file.name + ' (exceeds ' + MAX_LABEL + ')');
+                        return;
+                    }
+                    const duplicate = attachedFiles.some(
+                        (existing) => existing.name === file.name && existing.size === file.size && existing.lastModified === file.lastModified
+                    );
+                    if (!duplicate) {
+                        attachedFiles.push(file);
+                    }
+                });
+
+                syncFileInput();
+                renderFiles();
+
+                if (skipped.length) {
+                    const msg = 'Skipped: ' + skipped.join(', ');
+                    showFileWarning(msg);
+                    if (window.notify) window.notify.warning(msg);
+                } else {
+                    showFileWarning('');
+                }
+            }
+
+            fileInput.addEventListener('change', function () {
+                if (fileInput.files && fileInput.files.length) {
+                    addFiles(fileInput.files);
+                }
+            });
+
+            if (dropzone) {
+                ['dragenter', 'dragover'].forEach((evt) => {
+                    dropzone.addEventListener(evt, function (e) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        dropzone.classList.add('is-dragover');
+                    });
+                });
+                ['dragleave', 'drop'].forEach((evt) => {
+                    dropzone.addEventListener(evt, function (e) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        dropzone.classList.remove('is-dragover');
+                    });
+                });
+                dropzone.addEventListener('drop', function (e) {
+                    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+                        addFiles(e.dataTransfer.files);
+                    }
+                });
+            }
+
+            if (clearFilesBtn) {
+                clearFilesBtn.addEventListener('click', function () {
+                    attachedFiles = [];
+                    syncFileInput();
+                    renderFiles();
+                    showFileWarning('');
+                });
+            }
+
+            if (dismissWarningBtn) {
+                dismissWarningBtn.addEventListener('click', function () {
+                    showFileWarning('');
+                });
+            }
+
+            titleInput.addEventListener('input', function () {
+                updateCounters();
+                if (titleInput.value.trim() !== '') setFieldError(titleInput, errorTitle, '');
+            });
+
+            bodyInput.addEventListener('input', function () {
+                updateCounters();
+                if (bodyInput.value.trim() !== '') setFieldError(bodyInput, errorBody, '');
+            });
+
+            deptSelect.addEventListener('change', function () {
+                if (deptSelect.value) setFieldError(deptSelect, errorDept, '');
+            });
+
+            form.addEventListener('reset', function () {
+                attachedFiles = [];
+                setTimeout(function () {
+                    syncFileInput();
+                    renderFiles();
+                    showFileWarning('');
+                    setFieldError(titleInput, errorTitle, '');
+                    setFieldError(bodyInput, errorBody, '');
+                    setFieldError(deptSelect, errorDept, '');
+                    updateCounters();
+                }, 0);
+            });
+
+            form.addEventListener('submit', function (event) {
+                if (isSubmitting) {
+                    event.preventDefault();
+                    return;
+                }
+
+                let firstInvalid = null;
+
+                if (titleInput.value.trim() === '') {
+                    setFieldError(titleInput, errorTitle, 'Enter a subject for this ticket.');
+                    firstInvalid = firstInvalid || titleInput;
+                } else {
+                    setFieldError(titleInput, errorTitle, '');
+                }
+
+                if (bodyInput.value.trim() === '') {
+                    setFieldError(bodyInput, errorBody, 'Describe the issue before submitting.');
+                    firstInvalid = firstInvalid || bodyInput;
+                } else {
+                    setFieldError(bodyInput, errorBody, '');
+                }
+
+                if (!deptSelect.value) {
+                    setFieldError(deptSelect, errorDept, 'Select the department in charge.');
+                    firstInvalid = firstInvalid || deptSelect;
+                } else {
+                    setFieldError(deptSelect, errorDept, '');
+                }
+
+                if (firstInvalid) {
+                    event.preventDefault();
+                    firstInvalid.focus();
+                    return;
+                }
+
+                isSubmitting = true;
+                submitBtn.disabled = true;
+                submitSpinner.hidden = false;
+                submitIcon.hidden = true;
+                submitLabel.textContent = 'Submitting...';
+            });
+
+            updateCounters();
+        })();
     </script>
 </body>
 
