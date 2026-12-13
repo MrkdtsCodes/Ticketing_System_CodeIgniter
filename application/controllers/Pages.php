@@ -135,7 +135,16 @@ class Pages extends MY_Controller
     public function dsplyDept()
     {
         $this->require_login(true);
-        $departments = $this->Tickets_Model->getDprtmnts();
+
+        //check if it has cached
+        $departments = $this->cache->get('departments');
+
+        //if false save it 
+        if( $departments === FALSE){
+            $departments = $this->Tickets_Model->getDprtmnts();
+
+            $this->cache->save('departments', $departments, 300);
+        }
 
         $this->_json_response($departments);
     }
@@ -144,9 +153,6 @@ class Pages extends MY_Controller
         $this->require_login();
         $this->load->view('pages/forms');
     }
-
-    
-
 
     public function diplayTickt()
     {
