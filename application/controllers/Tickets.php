@@ -15,43 +15,89 @@
 
        
         // ─── HELPER: shared file upload logic ────────────────────────────────────────
-        private function _handleFileUploads()
+        private function _handleFileUploads($field = 'userfile')
         {
-            $files_uploaded = $_FILES['userfile'];
-            $fileNames = [];
+            $result = [
+                'files'  => [],
+                'errors' => [],
+            ];
 
-            if (empty($files_uploaded['name'][0])) {
-                return $fileNames;
+            if (!isset($_FILES[$field]) || empty($_FILES[$field]['name'])) {
+                return $result;
             }
 
-            $count = count($files_uploaded['name']);
+            $raw = $_FILES[$field];
+            $names = is_array($raw['name']) ? $raw['name'] : [$raw['name']];
+            $types = is_array($raw['type']) ? $raw['type'] : [$raw['type']];
+            $tmps  = is_array($raw['tmp_name']) ? $raw['tmp_name'] : [$raw['tmp_name']];
+            $errs  = is_array($raw['error']) ? $raw['error'] : [$raw['error']];
+            $sizes = is_array($raw['size']) ? $raw['size'] : [$raw['size']];
+
+            $uploadDir = FCPATH . 'assets/images/ticket_attachments/';
+            if (!is_dir($uploadDir)) {
+                @mkdir($uploadDir, 0775, true);
+            }
+            if (!is_writable($uploadDir)) {
+                $result['errors'][] = 'Upload folder is not writable.';
+                return $result;
+            }
+
             $this->load->library('upload');
 
+            $count = count($names);
             for ($i = 0; $i < $count; $i++) {
-                $_FILES['file']['name'] = $files_uploaded['name'][$i];
-                $_FILES['file']['type'] = $files_uploaded['type'][$i];
-                $_FILES['file']['tmp_name'] = $files_uploaded['tmp_name'][$i];
-                $_FILES['file']['error'] = $files_uploaded['error'][$i];
-                $_FILES['file']['size'] = $files_uploaded['size'][$i];
+                $origName = (string) ($names[$i] ?? '');
+                $errCode  = (int) ($errs[$i] ?? UPLOAD_ERR_NO_FILE);
 
-                $config['upload_path'] = './assets/images/ticket_attachments';
-                $config['allowed_types'] = 'gif|jpg|png|jpeg|docx|ppt|pptx|zip|rar|pdf';
-                $config['encrypt_name'] = TRUE;
+                if ($origName === '' || $errCode === UPLOAD_ERR_NO_FILE) {
+                    continue;
+                }
 
-                $this->upload->initialize($config);
+                if ($errCode === UPLOAD_ERR_INI_SIZE || $errCode === UPLOAD_ERR_FORM_SIZE) {
+                    $result['errors'][] = $origName . ': exceeds maximum upload size (' . ini_get('upload_max_filesize') . ').';
+                    continue;
+                }
 
-                if ($this->upload->do_upload('file')) {
+                if ($errCode !== UPLOAD_ERR_OK) {
+                    $result['errors'][] = $origName . ': upload failed (error code ' . $errCode . ').';
+                    continue;
+                }
+
+                $_FILES['__single_upload'] = [
+                    'name'     => $origName,
+                    'type'     => $types[$i] ?? '',
+                    'tmp_name' => $tmps[$i] ?? '',
+                    'error'    => $errCode,
+                    'size'     => $sizes[$i] ?? 0,
+                ];
+
+                $config = [
+                    'upload_path'   => $uploadDir,
+                    'allowed_types' => 'gif|jpg|jpeg|png|webp|pdf|doc|docx|xls|xlsx|ppt|pptx|txt|csv|zip|rar',
+                    'max_size'      => 5120,
+                    'encrypt_name'  => TRUE,
+                    'detect_mime'   => TRUE,
+                    'mod_mime_fix'  => TRUE,
+                ];
+
+                $this->upload->initialize($config, TRUE);
+
+                if ($this->upload->do_upload('__single_upload')) {
                     $uploadData = $this->upload->data();
-                    $fileNames[] = [
-                        'origName' => $uploadData['orig_name'],
-                        'encryptedName' => $uploadData['file_name']
+                    $result['files'][] = [
+                        'origName'      => $uploadData['orig_name'],
+                        'encryptedName' => $uploadData['file_name'],
                     ];
                 } else {
-                    log_message('error', $this->upload->display_errors());
+                    $msg = trim(strip_tags($this->upload->display_errors('', '')));
+                    log_message('error', 'Upload failed for ' . $origName . ': ' . $msg);
+                    $result['errors'][] = $origName . ': ' . $msg;
                 }
             }
 
-            return $fileNames;
+            unset($_FILES['__single_upload']);
+
+            return $result;
         }
 
 
@@ -65,12 +111,25 @@
             $this->form_validation->set_rules('departments', 'Category', 'required');
 
             if ($this->form_validation->run()) {
-                $fileNames = $this->_handleFileUploads();
-                $result = $this->Tickets_Model->insrtCrtdTicket($fileNames);
+                $upload = $this->_handleFileUploads('userfile');
+
+                if (!empty($upload['errors'])) {
+                    // Remove any partially uploaded files from this failed attempt
+                    foreach ($upload['files'] as $f) {
+                        @unlink(FCPATH . 'assets/images/ticket_attachments/' . $f['encryptedName']);
+                    }
+                    $data['error'] = implode(' ', $upload['errors']);
+                    $data['departments'] = $this->Tickets_Model->getDprtmnts();
+                    $this->load->view('pages/navbar', $data);
+                    $this->load->view('pages/create_tickets', $data);
+                    return;
+                }
+
+                $result = $this->Tickets_Model->insrtCrtdTicket($upload['files']);
 
                 if ($result['status'] === TRUE) {
                     $this->session->set_flashdata('success', $result['message']);
-                    redirect('tickets/send');
+                    redirect('tickets/create');
                 } else {
                     $data['error'] = $result['message'];
                     $data['departments'] = $this->Tickets_Model->getDprtmnts();
@@ -108,8 +167,19 @@
             $this->form_validation->set_rules('priority', 'Priority', 'required');
 
             if ($this->form_validation->run()) {
-                $fileNames = $this->_handleFileUploads();
-                $result = $this->Tickets_Model->getUpdateTckts($tcktID, $fileNames);
+                $upload = $this->_handleFileUploads('userfile');
+                if (!empty($upload['errors'])) {
+                    foreach ($upload['files'] as $f) {
+                        @unlink(FCPATH . 'assets/images/ticket_attachments/' . $f['encryptedName']);
+                    }
+                    $data['tckt_details'] = $this->Tickets_Model->getViewTckts($tcktID);
+                    $data['error'] = implode(' ', $upload['errors']);
+                    $data['departments'] = $this->Tickets_Model->getDprtmnts();
+                    $this->load->view('pages/navbar', $data);
+                    $this->load->view('pages/view_tickets', $data);
+                    return;
+                }
+                $result = $this->Tickets_Model->getUpdateTckts($tcktID, $upload['files']);
 
                 if ($result['status'] === TRUE) {
                     $this->session->set_flashdata('success', $result['message']);
@@ -432,20 +502,49 @@
 
         public function ticket_creation(){
             $this->require_permission('tickets.create', true);
-            
-            if($_SERVER['REQUEST_METHOD'] !== 'POST') {
-                return 'This only accepts post request';
+
+            if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+                $this->_json_response(['success' => false, 'message' => 'This only accepts POST requests.'], 405);
             }
+
             $post = $this->input->post();
+            if (empty(trim((string) ($post['subject'] ?? ''))) || empty(trim((string) ($post['description'] ?? ''))) || empty($post['department'])) {
+                $this->_json_response([
+                    'success' => false,
+                    'message' => 'Subject, description, and department are required.',
+                ], 422);
+            }
 
-            $result = $this->Tickets_Model->create_new_ticket($post);
+            $upload = $this->_handleFileUploads('attachment');
+            if (!empty($upload['errors'])) {
+                foreach ($upload['files'] as $f) {
+                    @unlink(FCPATH . 'assets/images/ticket_attachments/' . $f['encryptedName']);
+                }
+                $this->_json_response([
+                    'success' => false,
+                    'message' => implode(' ', $upload['errors']),
+                ], 422);
+            }
 
+            $result = $this->Tickets_Model->create_new_ticket($post, $upload['files']);
 
             if ($result['status'] === TRUE) {
-                echo $result['message'];
-            } else {
-                echo $result['message'];
+                $this->_json_response([
+                    'success'           => true,
+                    'message'           => $result['message'],
+                    'ticket_id'         => $result['ticket_id'] ?? null,
+                    'ticket_code'       => $result['ticket_code'] ?? null,
+                    'attachments_count' => count($upload['files']),
+                ], 201);
             }
+
+            foreach ($upload['files'] as $f) {
+                @unlink(FCPATH . 'assets/images/ticket_attachments/' . $f['encryptedName']);
+            }
+            $this->_json_response([
+                'success' => false,
+                'message' => $result['message'] ?? 'Could not create ticket.',
+            ], 500);
         }
 
 
@@ -453,15 +552,19 @@
         public function view($ticketId){
             $this->require_permission('tickets.view');
 
-            $api_result = [];
-            //validations
-            if(! $ticketId){
-                return $api_result = [
-                    'message' => "Transaction ID is not Defined"
-                ];
+            if (!$ticketId) {
+                show_404();
+                return;
             }
 
             $data['ticket_data'] = $this->Tickets_Model->get_by($ticketId);
+            if (empty($data['ticket_data'])) {
+                show_404();
+                return;
+            }
+
+            $data['attachments'] = $this->Tickets_Model->get_ticket_attachments($ticketId);
+            $data['comments']    = $this->Tickets_Model->get_ticket_comments($ticketId);
             $this->load->view('pages/view_ticket/index', $data);
         }
         

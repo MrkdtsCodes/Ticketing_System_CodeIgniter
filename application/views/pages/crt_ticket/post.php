@@ -51,8 +51,10 @@
                                 Attachments <span class="text-[#8690A0]">(Optional)</span>
                             </label>
                             <input
-                                class="block w-full text-xs text-[#A1AAB7] border border-[#414955] rounded-[10px] cursor-pointer bg-[#292F38] focus:outline-none file:mr-4 file:py-2.5 file:px-4 file:rounded-l-[9px] file:border-0 file:text-xs file:font-medium file:bg-[#373F4B] file:text-[#E6E9EF] hover:file:bg-[#414955] transition-all"
-                                name="attachment[]" type="file" id="fileInput" multiple>
+                                class="block w-full text-xs text-[#A1AAB7] border border-[#414955] rounded-[10px] cursor-pointer bg-[#292F38] focus:outline-none file:mr-4 file:py-2.5 file:px-4 file:rounded-l-[9px] file:border-0 file:text-xs file:font-medium file:bg-[#373F4B] file:text-[#E6E9EF] hover:file:bg-[#414955]"
+                                name="attachment[]" type="file" id="fileInput" multiple
+                                accept=".gif,.jpg,.jpeg,.png,.webp,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip,.rar">
+                            <p class="text-[11px] text-[#8690A0] mt-1">Allowed: images, PDF, Office docs, TXT/CSV, ZIP/RAR (max 5MB per file).</p>
                             <small class="text-[#EB949D]"><?php echo form_error('userfile') ?></small>
                             <div id="filePreviewContainer" class="mt-3"></div>
                         </div>

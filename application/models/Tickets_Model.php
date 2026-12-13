@@ -193,75 +193,97 @@ class Tickets_Model extends CI_Model
 
     // ─── CREATE TICKET ───────────────────────────────────────────────────────────
 
-    public function create_new_ticket($post){
-
-        $post = $post;
-
-        if(empty($post)){
-            return "No data received";
+    public function addTicketAttachments($ticket_id, $files = [])
+    {
+        if (empty($files) || (int) $ticket_id <= 0) {
+            return true;
         }
-        $author_id = $this->session->userdata('user_id');
 
-        $data = [
-            'author_id'     => 1,
-            'department_id' => $post['subject'],
-            'title'         => $post['description'],
-            'body'          => $post['description'],
-            'department_id' => $post['department'],
-            'status'        => 'for_approval',
-        ];
-
-        $result =[];
-        $result = $this->db->insert('tickets', $data);
-        $ticket_id = $this->db->insert_id(); //get the id since auto increment to
-        
-        $ticket_code = 'TCK-' . str_pad($ticket_id, 5, '0', STR_PAD_LEFT);
-        if($result){
-            return[
-                'status' => TRUE,
-                'message' => 'Ticket created! Code: ' . $ticket_code 
-            ];
-        }else{
-            return[
-                'status' => FALSE,
-                'message' => "We couldn't create your ticket. Please review your details and try again."
+        $rows = [];
+        $now = date('Y-m-d H:i:s');
+        foreach ($files as $file) {
+            $rows[] = [
+                'ticket_id'   => (int) $ticket_id,
+                'file_name'   => $file['origName'],
+                'file_path'   => 'assets/images/ticket_attachments/' . $file['encryptedName'],
+                'file_type'   => strtolower((string) pathinfo($file['origName'], PATHINFO_EXTENSION)),
+                'uploaded_at' => $now,
             ];
         }
-        
-        
+
+        return (bool) $this->db->insert_batch('ticket_attachments', $rows);
     }
 
-    public function insrtCrtdTicket($filename){
-        $author_id = $this->session->userdata('user_id');
+    public function create_new_ticket($post, $attachments = [])
+    {
+        if (empty($post)) {
+            return ['status' => FALSE, 'message' => 'No data received.'];
+        }
+
+        $author_id = (int) $this->session->userdata('user_id');
+        if ($author_id <= 0) {
+            $author_id = 1;
+        }
 
         $this->db->trans_start();
 
         $data = [
             'author_id'     => $author_id,
-            'department_id' => $this->input->post('departments'),
-            'title'         => $this->input->post('ticket_title'),
-            'body'          => $this->input->post('ticket_body'),
-            'status'        => 'For Approval',
+            'department_id' => (int) ($post['department'] ?? 0),
+            'title'         => trim((string) ($post['subject'] ?? '')),
+            'body'          => trim((string) ($post['description'] ?? '')),
+            'status'        => 'for_approval',
         ];
 
         $this->db->insert('tickets', $data);
-        $ticket_id = $this->db->insert_id();
+        $ticket_id = (int) $this->db->insert_id();
+
+        if (!empty($attachments)) {
+            $this->addTicketAttachments($ticket_id, $attachments);
+        }
+
+        $this->_logHistory($ticket_id, 'status', NULL, 'for_approval');
+
+        $this->db->trans_complete();
+
+        if ($this->db->trans_status() === FALSE || $ticket_id <= 0) {
+            return [
+                'status'  => FALSE,
+                'message' => "We couldn't create your ticket. Please review your details and try again.",
+            ];
+        }
+
+        $ticket_code = 'TCK-' . str_pad($ticket_id, 5, '0', STR_PAD_LEFT);
+        return [
+            'status'      => TRUE,
+            'ticket_id'   => $ticket_id,
+            'ticket_code' => $ticket_code,
+            'message'     => 'Ticket created! Code: ' . $ticket_code,
+        ];
+    }
+
+    public function insrtCrtdTicket($filename){
+        $author_id = (int) $this->session->userdata('user_id');
+
+        $this->db->trans_start();
+
+        $data = [
+            'author_id'     => $author_id,
+            'department_id' => (int) $this->input->post('departments'),
+            'title'         => trim((string) $this->input->post('ticket_title')),
+            'body'          => trim((string) $this->input->post('ticket_body')),
+            'status'        => 'for_approval',
+        ];
+
+        $this->db->insert('tickets', $data);
+        $ticket_id = (int) $this->db->insert_id();
 
         if (!empty($filename)) {
-            foreach ($filename as $file) {
-                $attachment = [
-                    'ticket_id'   => $ticket_id,
-                    'file_name'   => $file['origName'],
-                    'file_path'   => 'assets/images/ticket_attachments/' . $file['encryptedName'],
-                    'file_type'   => pathinfo($file['origName'], PATHINFO_EXTENSION),
-                    'uploaded_at' => date('Y-m-d H:i:s')
-                ];
-                $this->db->insert('ticket_attachments', $attachment);
-            }
+            $this->addTicketAttachments($ticket_id, $filename);
         }
 
         // ── LOG: ticket created ──
-        $this->_logHistory($ticket_id, 'status', NULL, 'For Approval');
+        $this->_logHistory($ticket_id, 'status', NULL, 'for_approval');
 
         $this->db->trans_complete();
 

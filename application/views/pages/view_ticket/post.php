@@ -201,28 +201,55 @@
                 </div>
 
                 <!-- Attachments -->
+                <?php
+                    $attachmentsList = isset($attachments) && is_array($attachments) ? $attachments : [];
+                    $imageExts       = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
+                ?>
                 <div>
-                    <p class="text-sm font-semibold text-[#E6E9EF] mb-3">Attachments (2)</p>
-                    <div class="grid grid-cols-1 xl:grid-cols-2 gap-3">
-                        <a href="#" class="flex items-center gap-3 p-3 bg-[#292F38] border border-[#414955] rounded-xl hover:bg-[#373F4B] transition group">
-                            <div class="w-9 h-9 rounded-lg border flex items-center justify-center shrink-0 text-[#93B7F6] bg-[#5B8DEF]/15 border-[#5B8DEF]/30">
-                                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
-                            </div>
-                            <div class="flex-1 min-w-0">
-                                <p class="text-sm font-medium text-[#E6E9EF] truncate">aircon-photo.jpg</p>
-                                <p class="text-xs text-[#A1AAB7]">Oct 11, 2026 9:30 AM</p>
-                            </div>
-                        </a>
+                    <div class="flex items-center justify-between gap-3 mb-3">
+                        <p class="text-sm font-semibold text-[#E6E9EF]">
+                            Attachments (<span><?= count($attachmentsList) ?></span>)
+                        </p>
+                    </div>
 
-                        <a href="#" class="flex items-center gap-3 p-3 bg-[#292F38] border border-[#414955] rounded-xl hover:bg-[#373F4B] transition group">
-                            <div class="w-9 h-9 rounded-lg border flex items-center justify-center shrink-0 text-[#EB949D] bg-[#DF6B77]/15 border-[#DF6B77]/30">
-                                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg>
+                    <div id="ticket-attachments-grid" class="grid grid-cols-1 xl:grid-cols-2 gap-3">
+                        <?php if (!empty($attachmentsList)): ?>
+                            <?php foreach ($attachmentsList as $att): ?>
+                                <?php
+                                    $ext = strtolower((string) ($att['file_type'] ?: pathinfo($att['file_name'], PATHINFO_EXTENSION)));
+                                    $isImg = in_array($ext, $imageExts, true);
+                                    $isPdf = $ext === 'pdf';
+                                    $fileUrl = base_url($att['file_path']);
+                                ?>
+                                <a href="<?= html_escape($fileUrl) ?>" target="_blank" rel="noopener noreferrer"
+                                   class="flex items-center gap-3 p-3 bg-[#292F38] border border-[#414955] rounded-xl hover:bg-[#373F4B] group">
+                                    <?php if ($isImg): ?>
+                                        <div class="w-9 h-9 rounded-lg border flex items-center justify-center shrink-0 text-[#93B7F6] bg-[#5B8DEF]/15 border-[#5B8DEF]/30">
+                                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+                                        </div>
+                                    <?php elseif ($isPdf): ?>
+                                        <div class="w-9 h-9 rounded-lg border flex items-center justify-center shrink-0 text-[#EB949D] bg-[#DF6B77]/15 border-[#DF6B77]/30">
+                                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg>
+                                        </div>
+                                    <?php else: ?>
+                                        <div class="w-9 h-9 rounded-lg border flex items-center justify-center shrink-0 text-[#A1AAB7] bg-[#303741] border-[#414955]">
+                                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+                                        </div>
+                                    <?php endif; ?>
+                                    <div class="flex-1 min-w-0">
+                                        <p class="text-sm font-medium text-[#E6E9EF] truncate"><?= html_escape($att['file_name']) ?></p>
+                                        <p class="text-xs text-[#A1AAB7] tabular-nums">
+                                            <?= !empty($att['uploaded_at']) ? date('M j, Y g:i A', strtotime($att['uploaded_at'])) : strtoupper($ext) ?>
+                                        </p>
+                                    </div>
+                                    <svg class="w-4 h-4 text-[#A1AAB7] group-hover:text-[#E6E9EF] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+                                </a>
+                            <?php endforeach; ?>
+                        <?php else: ?>
+                            <div class="xl:col-span-2 rounded-xl border border-dashed border-[#414955] bg-[#292F38]/60 px-4 py-6 text-center text-xs text-[#A1AAB7]">
+                                No attachments uploaded yet.
                             </div>
-                            <div class="flex-1 min-w-0">
-                                <p class="text-sm font-medium text-[#E6E9EF] truncate">maintenance-report.pdf</p>
-                                <p class="text-xs text-[#A1AAB7]">Oct 11, 2026 9:32 AM</p>
-                            </div>
-                        </a>
+                        <?php endif; ?>
                     </div>
                 </div>
 
