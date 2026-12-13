@@ -79,10 +79,17 @@ $(function() {
             return response.text()})
         .then(data => {
             console.log(data);
-            alert(data);
+            if (window.notify) {
+                window.notify.success(data);
+            } else {
+                alert(data);
+            }
         })
         .catch(error => {
             console.error(error);
+            if (window.notify) {
+                window.notify.error('Could not create ticket. Please try again.');
+            }
         });
     });
 });

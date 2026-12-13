@@ -7,14 +7,20 @@
  * @property CI_Session $session
  */
 
-class Pages extends CI_Controller
+class Pages extends MY_Controller
 {
 
+    public function __construct()
+    {
+        parent::__construct();
+        $this->load->driver('cache', array('adapter' => 'file'));
+    }
+    
     //display login page
     public function displaylogin()
     {
         if ($this->session->userdata('is_loggedin')) {
-            redirect('create/tickets');
+            redirect('tickets/dashboard');
         }
 
         $this->load->view('pages/login_page');
@@ -23,6 +29,7 @@ class Pages extends CI_Controller
     //create account page
     public function displayCreateAcc()
     {
+        $this->require_permission('employees.create');
         $data['roles'] = $this->Auth_Model->getRoles();
         $this->load->view('pages/create_account', $data);
     }
@@ -30,71 +37,85 @@ class Pages extends CI_Controller
     //create ticket page
     public function displayCreateTickets()
     {
-        if ($this->session->userdata('is_loggedin')) {
-            $data['departments'] = $this->Tickets_Model->getDprtmnts();
-            $this->load->view('pages/navbar');
-            $this->load->view('pages/create_tickets', $data);
-        } else {
-            $this->session->set_flashdata('error', "You must be logged in to access Different page.");
-            redirect('login');
-        }
+        $this->require_permission('tickets.create');
+        $data['departments'] = $this->Tickets_Model->getDprtmnts();
+        $this->load->view('pages/navbar');
+        $this->load->view('pages/create_tickets', $data);
     }
 
     //dashboard
-        public function displayDashboard()
+    public function displayDashboard()
     {
-        if (!$this->session->userdata('is_loggedin')) {
-            redirect('login');
-        }
-        $this->load->view('pages/navbar');
-        $this->load->view('pages/Dashboard');
-    }
+        $this->require_permission('dashboard.view');
 
-        //dashboard
-    public function displayAccounts()
-    {
-        if (!$this->session->userdata('is_loggedin')) {
-            redirect('login');
-        }
+        $range = $this->input->get('range') ?: 'all';
+        $dept  = $this->input->get('department');
 
         $data['departments'] = $this->Tickets_Model->getDprtmnts();
-        $data['roles'] = $this->Auth_Model->getRoles();
-        $data['accounts'] = $this->Auth_Model->getAccountsWithDetails();
+        $data['dashboard']   = $this->Tickets_Model->getDashboardMetrics($range, $dept);
+
         $this->load->view('pages/navbar');
-        $this->load->view('pages/accountTable', $data);
+        $this->load->view('pages/Dashboard', $data);
+    }
+
+    //dashboard JSON endpoint for dynamic filters & live refresh
+    public function dashboardData()
+    {
+        $this->require_permission('dashboard.view', true);
+
+        $allowedRanges = ['7d', '30d', '90d', '6m', '1y', 'all'];
+        $range = strtolower(trim((string) $this->input->get('range')));
+        if (!in_array($range, $allowedRanges, true)) {
+            $range = 'all';
+        }
+
+        $dept = $this->input->get('department');
+        $payload = $this->Tickets_Model->getDashboardMetrics($range, $dept);
+
+        $this->output
+            ->set_content_type('application/json')
+            ->set_output(json_encode($payload));
+    }
+
+    // Admin Employees directory (create, edit, soft delete, restore)
+    public function displayEmployees()
+    {
+        $this->require_permission('employees.view');
+
+        $directory = $this->Auth_Model->getEmployeesDirectory();
+
+        $data['departments']     = $this->Tickets_Model->getDprtmnts();
+        $data['roles']           = $this->Auth_Model->getRoles();
+        $data['accounts']        = $directory['accounts'];
+        $data['summary']         = $directory['summary'];
+        $data['current_user_id'] = (int) $this->session->userdata('user_id');
+
+        $this->load->view('pages/navbar');
+        $this->load->view('pages/employees/index', $data);
+    }
+
+    // Legacy accounts route alias -> Admin Employees directory
+    public function displayAccounts()
+    {
+        $this->displayEmployees();
     }
 
     //update table data for ajax 
     public function getUpdatedtableData(){
+        $this->require_permission('employees.view', true);
 
-        $data['updatedData'] = $this->Auth_Model->getAccountsWithDetails();
+        $directory = $this->Auth_Model->getEmployeesDirectory();
 
-        if(!empty( $data['updatedData'])){
-        print_r($data['updatedData']);
-            echo json_encode([
-
-                'status' => 'success',
-                'message' => 'User updated successfully'
-
-            ]);
-        }else{
-
-        echo json_encode([
-
-                'status' => 'error',
-                'message' => 'User updated failed'
-
-            ]);
-
-        }
-        
+        $this->_json_response([
+            'status'   => 'success',
+            'accounts' => $directory['accounts'],
+            'summary'  => $directory['summary'],
+        ]);
     }
 
     public function displayAllTckts()
     {
-        if (!$this->session->userdata('is_loggedin')) {
-            redirect('login');
-        }
+        $this->require_permission('tickets.view');
 
         $data['crtdTickets'] = $this->Tickets_Model->getTickets();
         $this->load->view('pages/navbar');
@@ -105,6 +126,7 @@ class Pages extends CI_Controller
     //navigation bar
     public function displayNav()
     {
+        $this->require_login();
         $this->load->view('pages/navbar');
     }
 
@@ -112,15 +134,14 @@ class Pages extends CI_Controller
     //department dropdown values
     public function dsplyDept()
     {
-        $departments = [];
-        
+        $this->require_login(true);
         $departments = $this->Tickets_Model->getDprtmnts();
 
-        $depts = json_encode($departments);
-        echo $depts;
+        $this->_json_response($departments);
     }
 
     public function displayFormPage(){
+        $this->require_login();
         $this->load->view('pages/forms');
     }
 
@@ -129,14 +150,9 @@ class Pages extends CI_Controller
 
     public function diplayTickt()
     {
-
-        if ($this->session->userdata('is_loggedin')) {  
-            $this->load->view('pages/navbar');
-            $this->load->view('pages/view_tickets');
-        } else {
-            $this->session->set_flashdata('error', "You must be logged in to access Different page.");
-            redirect('login');
-        }
+        $this->require_permission('tickets.view');
+        $this->load->view('pages/navbar');
+        $this->load->view('pages/view_tickets');
     }
 
     //     public function DisplayDtlsVw()
@@ -159,19 +175,16 @@ class Pages extends CI_Controller
 
 
     public function displayApprvlPgs(){
-        if ($this->session->userdata('is_loggedin')) {  
-            $data['crtdTickets'] = $this->Tickets_Model->getForApprovalTickets();
-  
-            $this->load->view('pages/navbar');
-            $this->load->view('pages/approval_page');
-        } else {
-            $this->session->set_flashdata('error', "You must be logged in to access Different page.");
-            redirect('login');
-        }
+        $this->require_permission('tickets.approve');
+        $data['crtdTickets'] = $this->Tickets_Model->getForApprovalTickets();
+
+        $this->load->view('pages/navbar');
+        $this->load->view('pages/approval_page', $data);
     }
 
 
     public function display_new_createTicket(){
+        $this->require_permission('tickets.create', true);
         $input = json_decode(file_get_contents("php://input"), true);
         $name = $this->input->post('input[firstname]');
         echo $input;
@@ -180,11 +193,15 @@ class Pages extends CI_Controller
 
     public function dipslay_all_tickets()
     {
+        $this->require_permission('tickets.view');
         $data = $this->createPagination();
+        $this->load->view('pages/navbar');
         $this->load->view('pages/tickets/index', $data);
+        // $this->output->enable_profiler(TRUE);
     }
 
     public function create_ticket(){
+        $this->require_permission('tickets.create');
         $this->load->view('pages/crt_ticket/index');
     }
 
@@ -202,7 +219,6 @@ class Pages extends CI_Controller
         $data['links'] = $this->pagination->create_links();
 
         return $data;
-        
     }
     
 }

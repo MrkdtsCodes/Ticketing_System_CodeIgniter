@@ -1,0 +1,221 @@
+/* ─── Operational Dashboard — Soft Dark Mode ────────────────────────────────── */
+
+:root {
+    --dash-canvas: #20242b;
+    --dash-surface: #303741;
+    --dash-surface-subtle: #292f38;
+    --dash-surface-hover: #373f4b;
+    --dash-track: #292f38;
+    --dash-border: #414955;
+    --dash-border-strong: #535d6c;
+
+    --dash-ink: #e6e9ef;
+    --dash-ink-secondary: #a1aab7;
+    --dash-ink-muted: #8690a0;
+
+    --dash-accent: #5b8def;
+    --dash-accent-hover: #497de0;
+
+    --dash-shadow-surface: 0 1px 3px rgba(11, 14, 20, 0.22);
+    --dash-shadow-control: 0 1px 2px rgba(11, 14, 20, 0.20);
+    --dash-radius-panel: 14px;
+}
+
+.dash-root :is(a, button, [tabindex]):focus-visible {
+    outline: 2px solid var(--dash-accent);
+    outline-offset: 2px;
+}
+
+/* Surface panel */
+.dash-panel {
+    background-color: var(--dash-surface);
+    border: 1px solid var(--dash-border);
+    border-radius: var(--dash-radius-panel);
+    box-shadow: var(--dash-shadow-surface);
+}
+
+/* Segmented controls */
+.dash-segment-group {
+    display: inline-flex;
+    align-items: center;
+    height: 36px;
+    background-color: var(--dash-track);
+    border: 1px solid var(--dash-border);
+    border-radius: 10px;
+    padding: 3px;
+    gap: 2px;
+}
+
+.dash-segment-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    padding: 0 10px;
+    font-size: 0.75rem;
+    font-weight: 500;
+    line-height: 1;
+    color: var(--dash-ink-secondary);
+    border-radius: 7px;
+    border: 1px solid transparent;
+    background: transparent;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.dash-segment-btn:hover {
+    color: var(--dash-ink);
+}
+
+.dash-segment-btn[aria-pressed="true"] {
+    background-color: var(--dash-surface);
+    color: var(--dash-ink);
+    font-weight: 600;
+    border-color: var(--dash-border-strong);
+    box-shadow: var(--dash-shadow-control);
+}
+
+/* Select control */
+.dash-select-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+}
+
+.dash-select {
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: none !important;
+    height: 36px;
+    background-color: var(--dash-surface-subtle);
+    border: 1px solid var(--dash-border);
+    border-radius: 10px;
+    padding: 0 32px 0 12px;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--dash-ink);
+    line-height: 1;
+    box-shadow: var(--dash-shadow-control);
+    cursor: pointer;
+}
+
+.dash-select:hover {
+    border-color: var(--dash-border-strong);
+    background-color: var(--dash-surface);
+}
+
+.dash-select:focus {
+    border-color: var(--dash-accent);
+    box-shadow: 0 0 0 3px rgba(91, 141, 239, 0.22);
+    outline: none;
+}
+
+.dash-select option {
+    background-color: var(--dash-surface);
+    color: var(--dash-ink);
+}
+
+/* Interactive legend pills */
+.dash-legend-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 9999px;
+    border: 1px solid var(--dash-border);
+    background-color: var(--dash-surface-subtle);
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--dash-ink-secondary);
+    cursor: pointer;
+}
+
+.dash-legend-pill:hover {
+    border-color: var(--dash-border-strong);
+    color: var(--dash-ink);
+    background-color: var(--dash-surface-hover);
+}
+
+.dash-legend-pill[aria-pressed="false"] {
+    opacity: 0.45;
+}
+
+.dash-legend-pill[aria-pressed="false"] .dash-legend-label {
+    text-decoration: line-through;
+}
+
+/* KPI Strip */
+.dash-kpi-grid {
+    background-color: var(--dash-border);
+}
+
+.dash-kpi-cell {
+    background-color: var(--dash-surface);
+    padding: 18px 20px;
+}
+
+.dash-kpi-cell:hover {
+    background-color: var(--dash-surface-hover);
+}
+
+.dash-kpi-value {
+    font-size: 1.75rem;
+    font-weight: 600;
+    line-height: 1.1;
+    letter-spacing: -0.025em;
+    color: var(--dash-ink);
+}
+
+.dash-kpi-primary .dash-kpi-value {
+    font-size: 2rem;
+}
+
+/* Status rows synced with Doughnut */
+.dash-status-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 64px 36px 40px;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 8px;
+    margin: 0 -8px;
+    border-radius: 8px;
+    cursor: default;
+}
+
+.dash-status-row:hover,
+.dash-status-row.is-active {
+    background-color: var(--dash-surface-hover);
+}
+
+/* Table row hover */
+.dash-table-row:hover {
+    background-color: var(--dash-surface-hover);
+}
+
+.dash-table-row:hover .dash-ticket-link {
+    color: var(--dash-accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+/* Loading state (static placeholder, zero keyframe repaint) */
+.dash-root.is-loading .dash-fade-target {
+    opacity: 0.6;
+}
+
+.dash-root.is-loading .dash-kpi-value {
+    position: relative;
+    color: transparent !important;
+    user-select: none;
+}
+
+.dash-root.is-loading .dash-kpi-value::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 4px;
+    width: 68px;
+    height: 24px;
+    border-radius: 6px;
+    background: #292f38;
+}

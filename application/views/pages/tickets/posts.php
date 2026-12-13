@@ -1,210 +1,270 @@
 <?php
 // Color maps: change the keys to match the exact values stored in your DB
-$statusStyles = [
-    'approved'        => 'bg-blue-50 text-blue-700 ring-blue-600/20',
-    'in progress' => 'bg-amber-50 text-amber-700 ring-amber-600/20',
-    'resolved'    => 'bg-emerald-50 text-emerald-700 ring-emerald-600/20',
-    'closed'      => 'bg-gray-100 text-gray-600 ring-gray-500/20',
+$statusPills = [
+    'for_approval' => 'sd-pill--for_approval',
+    'approved'     => 'sd-pill--approved',
+    'assigned'     => 'sd-pill--assigned',
+    'on_going'     => 'sd-pill--on_going',
+    'for_testing'  => 'sd-pill--for_testing',
+    'rejected'     => 'sd-pill--rejected',
+    'closed'       => 'sd-pill--closed',
 ];
 $priorityDots = [
-    'low'    => 'bg-emerald-500',
-    'medium' => 'bg-amber-500',
-    'high'   => 'bg-red-500',
+    'low'    => 'sd-prio-low',
+    'medium' => 'sd-prio-medium',
+    'high'   => 'sd-prio-high',
 ];
 ?>
 
 
-<div class="tickets_table_list w-full overflow-x-auto rounded-lg border border-gray-200 bg-white shadow-sm">
+<div class="tickets_table_list tkt-panel w-full overflow-hidden">
 
-    <table class="min-w-full text-sm text-left text-gray-700">
+    <div class="w-full overflow-x-auto">
+        <table class="w-full text-sm text-left text-[#E6E9EF] border-collapse">
 
-        <!-- Table Header -->
-        <thead class="sticky top-0 bg-gray-50 border-b border-gray-200 text-xs font-medium uppercase tracking-wider text-gray-500">
-            <tr>
-                <th class="px-5 py-3">Ticket Code</th>
-                <th class="px-5 py-3">Title</th>
-                <th class="px-5 py-3">Author</th>
-                <th class="px-5 py-3">PIC(s)</th>
-                <th class="px-5 py-3">Department</th>
-                <th class="px-5 py-3">Status</th>
-                <th class="px-5 py-3">Priority</th>
-                <th class="px-5 py-3">Created</th>
-                <th class="px-5 py-3">Updated</th>
-                <th class="px-5 py-3 text-center">Actions</th>
-            </tr>
-        </thead>
+            <!-- Table Header -->
+            <thead class="sticky top-0 z-10 bg-[#292F38] border-b border-[#414955] text-[11px] font-semibold uppercase tracking-wider text-[#A1AAB7]">
+                <tr>
+                    <th scope="col" class="pl-5 pr-4 py-3.5 whitespace-nowrap">Ticket Code</th>
+                    <th scope="col" class="px-4 py-3.5 whitespace-nowrap">Title</th>
+                    <th scope="col" class="px-4 py-3.5 whitespace-nowrap">Author</th>
+                    <th scope="col" class="px-4 py-3.5 whitespace-nowrap">PIC(s)</th>
+                    <th scope="col" class="px-4 py-3.5 whitespace-nowrap">Department</th>
+                    <th scope="col" class="px-4 py-3.5 whitespace-nowrap">Status</th>
+                    <th scope="col" class="px-4 py-3.5 whitespace-nowrap">Priority</th>
+                    <th scope="col" class="px-4 py-3.5 whitespace-nowrap">Created</th>
+                    <th scope="col" class="px-4 py-3.5 whitespace-nowrap">Updated</th>
+                    <th scope="col" class="pl-4 pr-5 py-3.5 text-right whitespace-nowrap">Actions</th>
+                </tr>
+            </thead>
 
-        <!-- Table Body -->
-        <tbody class="divide-y divide-gray-100">
-            <?php if (!empty($crtdTickets)): ?>
-                <?php foreach ($crtdTickets as $tickets): ?>
-                    <?php
-                        $statusKey   = strtolower($tickets['status']);
-                        $priorityKey = strtolower($tickets['priority']);
-                        $statusClass = $statusStyles[$statusKey] ?? 'bg-gray-100 text-gray-600 ring-gray-500/20';
-                        $dotClass    = $priorityDots[$priorityKey] ?? 'bg-gray-400';
-                    ?>
-                    <tr class="hover:bg-gray-50/70 transition-colors duration-150">
+            <!-- Table Body -->
+            <tbody class="divide-y divide-[#414955]/70 bg-[#303741]">
+                <?php if (!empty($crtdTickets)): ?>
+                    <?php foreach ($crtdTickets as $tickets): ?>
+                        <?php
+                            $statusRaw   = trim((string) ($tickets['status'] ?? ''));
+                            $statusKey   = strtolower(str_replace(['-', ' '], '_', $statusRaw));
+                            $priorityRaw = trim((string) ($tickets['priority'] ?? ''));
+                            $priorityKey = strtolower($priorityRaw);
+                            $pillClass   = $statusPills[$statusKey] ?? 'sd-pill--neutral';
+                            $dotClass    = $priorityDots[$priorityKey] ?? 'sd-prio-unset';
+                            $viewUrl     = base_url('ticket/view/' . $tickets['id']);
+                            $checker     = ["For Approval", "On-Going"];
+                            $canReview   = in_array($tickets['status'], $checker) && (!function_exists('rbac_can') || rbac_can('tickets.approve'));
+                        ?>
+                        <tr class="tkt-row">
 
-                        <!-- Ticket code -->
-                        <td class="px-5 py-4">
-                            <span class="font-mono text-xs font-medium text-blue-600">
-                                <?= html_escape($tickets['ticket_code']) ?>
-                            </span>
-                        </td>
+                            <!-- Ticket code -->
+                            <td class="pl-5 pr-4 py-3.5 whitespace-nowrap align-middle">
+                                <a href="<?= html_escape($viewUrl) ?>" class="tkt-link font-code text-xs font-medium text-[#93B7F6]">
+                                    <?= html_escape($tickets['ticket_code']) ?>
+                                </a>
+                            </td>
 
-                        <!-- Title -->
-                        <td class="px-5 py-4 font-medium text-gray-900 max-w-xs truncate">
-                            <?= html_escape($tickets['title']) ?>
-                        </td>
+                            <!-- Title -->
+                            <td class="px-4 py-3.5 max-w-md align-middle">
+                                <a href="<?= html_escape($viewUrl) ?>"
+                                   title="<?= html_escape($tickets['title']) ?>"
+                                   class="tkt-link block font-medium text-[#E6E9EF] truncate">
+                                    <?= html_escape($tickets['title']) ?>
+                                </a>
+                            </td>
 
-                        <!-- Author -->
-                        <td class="px-5 py-4 text-gray-600">
-                            <?= html_escape($tickets['author_fullname']) ?>                          
-                        </td>
+                            <!-- Author -->
+                            <td class="px-4 py-3.5 whitespace-nowrap text-[#A1AAB7] align-middle">
+                                <?= html_escape($tickets['author_fullname']) ?>
+                            </td>
 
-                        <!-- Assigned employee -->
-                        <td class="px-5 py-4 text-gray-600">
-                            <?php if (!empty($tickets['count_author_id'])): ?>
-                                <?= html_escape($tickets['count_author_id']) ?>
-                            <?php else: ?>
-                                <span class="text-gray-400 italic">Unassigned</span>
-                            <?php endif; ?>
-                        </td>
+                            <!-- Assigned employee -->
+                            <td class="px-4 py-3.5 whitespace-nowrap align-middle">
+                                <?php if (!empty($tickets['count_author_id'])): ?>
+                                    <span class="inline-flex items-center gap-1.5 rounded-full bg-[#292F38] border border-[#414955] px-2.5 py-0.5 text-xs font-medium text-[#E6E9EF] tabular-nums">
+                                        <svg class="w-3.5 h-3.5 text-[#A1AAB7]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                                        <?= html_escape($tickets['count_author_id']) ?>
+                                    </span>
+                                <?php else: ?>
+                                    <span class="text-xs text-[#8690A0]">Unassigned</span>
+                                <?php endif; ?>
+                            </td>
 
-                        <!-- Department -->
-                        <td class="px-5 py-4 text-gray-600">
-                            <?= html_escape($tickets['dept_name']) ?>
-                        </td>
+                            <!-- Department -->
+                            <td class="px-4 py-3.5 whitespace-nowrap text-[#A1AAB7] align-middle">
+                                <?= html_escape($tickets['dept_name']) ?>
+                            </td>
 
-                        <!-- Status badge -->
-                        <td class="px-5 py-4">
-                            <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset <?= $statusClass ?>">
-                                <?= html_escape($tickets['status']) ?>
-                            </span>
-                        </td>
+                            <!-- Status badge -->
+                            <td class="px-4 py-3.5 whitespace-nowrap align-middle">
+                                <span class="sd-pill <?= $pillClass ?>">
+                                    <span class="sd-pill-dot" aria-hidden="true"></span>
+                                    <?= html_escape($tickets['status']) ?>
+                                </span>
+                            </td>
 
-                        <!-- Priority with colored dot -->
-                        <td class="px-5 py-4">
-                            <span class="inline-flex items-center gap-2 text-gray-700">
-                                <span class="h-2 w-2 rounded-full <?= $dotClass ?>"></span>
-                                <?= html_escape($tickets['priority']) ?>
-                            </span>
-                        </td>
+                            <!-- Priority with colored dot -->
+                            <td class="px-4 py-3.5 whitespace-nowrap align-middle">
+                                <?php if ($priorityRaw !== ''): ?>
+                                    <span class="inline-flex items-center gap-1.5 text-xs font-medium text-[#E6E9EF] capitalize">
+                                        <span class="h-2 w-2 rounded-full <?= $dotClass ?>" aria-hidden="true"></span>
+                                        <?= html_escape($priorityRaw) ?>
+                                    </span>
+                                <?php else: ?>
+                                    <span class="inline-flex items-center gap-1.5 text-xs text-[#8690A0]">
+                                        <span class="h-2 w-2 rounded-full sd-prio-unset" aria-hidden="true"></span>
+                                        Unset
+                                    </span>
+                                <?php endif; ?>
+                            </td>
 
-                        <!-- Dates -->
-                        <td class="px-5 py-4 whitespace-nowrap text-gray-500">
-                            <?= date('M j, Y', strtotime($tickets['created_at'])) ?>
-                        </td>
+                            <!-- Dates -->
+                            <td class="px-4 py-3.5 whitespace-nowrap text-xs text-[#A1AAB7] tabular-nums align-middle"
+                                title="<?= html_escape($tickets['created_at']) ?>">
+                                <?= !empty($tickets['created_at']) ? date('M j, Y', strtotime($tickets['created_at'])) : '—' ?>
+                            </td>
 
-                        <td class="px-5 py-4 whitespace-nowrap text-gray-500">
-                            <?= date('M j, Y', strtotime($tickets['updated_at'])) ?>
-                        </td>
+                            <td class="px-4 py-3.5 whitespace-nowrap text-xs text-[#8690A0] tabular-nums align-middle"
+                                title="<?= html_escape($tickets['updated_at']) ?>">
+                                <?= !empty($tickets['updated_at']) ? date('M j, Y', strtotime($tickets['updated_at'])) : '—' ?>
+                            </td>
 
-                        <!-- Actions -->
-                        <td class="px-5 py-4 text-center">
-                            <select name="ticket_list" id="ticket_list"
-                                class="rounded-md border border-gray-200 bg-white px-2 py-1 text-xs text-gray-600 hover:border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 cursor-pointer" data-tckt_id="<?=$tickets['id']?>"
-                                data-tckt_code="<?=$tickets['ticket_code']?>"
-                                data-author_name="<?=$tickets['author_fullname']?>"
-                                data-status="<?=$tickets['status']?>"
-                                >
-                                <option value="" selected disabled>Actions</option>
-                                <option value="view">View</option>
-                                <?php $checker = ["For Approval", "On-Going"]?>
-                                <?php if(in_array($tickets['status'], $checker)):?>
-                                    <option value="approved">Approved</option>
-                                <?php endif?>
-                                <?php if(in_array($tickets['status'], $checker)):?>
-                                    <option value="reject">Reject</option>
-                                <?php endif?>
-                            </select>
+                            <!-- Actions -->
+                            <td class="pl-4 pr-5 py-3.5 text-right whitespace-nowrap align-middle">
+                                <div class="tkt-action-wrap">
+                                    <select name="ticket_list"
+                                            id="ticket_list_<?= (int) $tickets['id'] ?>"
+                                            aria-label="Actions for <?= html_escape($tickets['ticket_code']) ?>"
+                                            class="tkt-action-select"
+                                            data-tckt_id="<?= $tickets['id'] ?>"
+                                            data-tckt_code="<?= html_escape($tickets['ticket_code']) ?>"
+                                            data-author_name="<?= html_escape($tickets['author_fullname']) ?>"
+                                            data-status="<?= html_escape($tickets['status']) ?>">
+                                        <option value="" selected disabled>Actions</option>
+                                        <option value="view">View</option>
+                                        <?php if ($canReview): ?>
+                                            <option value="approved">Approved</option>
+                                            <option value="reject">Reject</option>
+                                        <?php endif; ?>
+                                    </select>
+                                    <svg class="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#A1AAB7]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                                </div>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                <?php else: ?>
+                    <tr>
+                        <td colspan="10" class="px-5 py-16 text-center">
+                            <div class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-[#292F38] border border-[#414955] text-[#A1AAB7] mb-3">
+                                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="m9.5 14.5 5-5"/><path d="m9.5 9.5 5 5"/></svg>
+                            </div>
+                            <p class="text-sm font-medium text-[#E6E9EF]">No tickets match these filters</p>
+                            <p class="text-xs text-[#A1AAB7] mt-1">Adjust or reset your filters to see all available tickets.</p>
                         </td>
                     </tr>
-                <?php endforeach; ?>
-            <?php else: ?>
+                <?php endif; ?>
+            </tbody>
+
+            <!-- Footer / Pagination -->
+            <tfoot class="border-t border-[#414955] bg-[#292F38]">
                 <tr>
-                    <td colspan="10" class="px-5 py-12 text-center text-gray-400">
-                        No tickets found.
+                    <td colspan="10" class="px-5 py-3.5">
+                        <?php if (!empty($links)): ?>
+                            <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                                <div class="text-xs text-[#A1AAB7] tabular-nums">
+                                    Showing <span class="font-semibold text-[#E6E9EF]"><?= number_format((int) ($total_rows ?? 0)); ?></span> tickets
+                                </div>
+                                <div class="pagination" aria-label="Pagination">
+                                    <?= $links; ?>
+                                </div>
+                            </div>
+                        <?php else: ?>
+                            <div class="flex items-center justify-between text-xs text-[#A1AAB7] tabular-nums">
+                                <span><?= isset($total_rows) ? number_format((int) $total_rows) . ' total tickets' : 'End of list' ?></span>
+                                <span>No additional pages</span>
+                            </div>
+                        <?php endif; ?>
                     </td>
                 </tr>
-            <?php endif; ?>
-        </tbody>
+            </tfoot>
 
-        <!-- Footer / Pagination -->
-        <tfoot class="border-t border-gray-200 bg-gray-50">
-            <tr>
-                <td colspan="10" class="px-5 py-3">
-                    <?php if (!empty($links)): ?>
-                        <div class="flex items-center justify-between">
-                            <div class="text-xs text-gray-500">
-                                Showing <span class="font-medium text-gray-700"><?= $total_rows; ?></span> tickets
-                            </div>
-                            <div class="pagination">
-                                <?= $links; ?>
-                            </div>
-                        </div>
-                    <?php else: ?>
-                        <div class="text-xs text-gray-400">No more pages</div>
-                    <?php endif; ?>
-                </td>
-            </tr>
-        </tfoot>
-
-    </table>
-</div>
-
-
-<div id="approveModal" style="display:none;" class="absolute top-1 left-1/2 transform -translate-x-1/2 translate-y-1/2 z-40 w-full max-w-md">
-    <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
-        <div class="px-5 py-4 border-b border-slate-100 flex items-start justify-between gap-3">
-            <div>
-                <p class="text-xs text-slate-400 mb-1">You are about to approve</p>
-                <div class="flex items-center gap-2 mt-2">
-                    <span id="modal-code" class="inline-flex items-center gap-1 bg-blue-50 text-blue-700 text-xs font-semibold px-2.5 py-1 rounded-full"></span>
-                    <span id="modal-author" class="text-xs text-slate-400"></span>
-                </div>
-            </div>
-            <button id="backbutton" class="shrink-0 w-7 h-7 flex items-center justify-center rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 transition">
-                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-            </button>
-        </div>
-        <form id="approveForm" method="POST">
-            <div class="px-5 py-4">
-                <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-3">Set priority before approving</p>
-                <div class="flex flex-col gap-2">
-                    <label id="lbl-low" class="flex items-center gap-3 p-3 rounded-xl border border-slate-200 cursor-pointer hover:border-green-300 hover:bg-green-50">
-                        <input type="radio" name="modal_priority" value="low" class="w-4 h-4 accent-green-600">
-                        <span class="w-2 h-2 rounded-full bg-green-600 shrink-0"></span>
-                        <div class="flex-1"><p class="text-sm font-medium text-slate-700">Low</p><p class="text-xs text-slate-400">Not urgent, can be handled when time permits</p></div>
-                        <span class="text-xs font-medium bg-green-50 text-green-700 border border-green-200 px-2.5 py-0.5 rounded-full">low</span>
-                    </label>
-                    <label id="lbl-medium" class="flex items-center gap-3 p-3 rounded-xl border border-slate-200 cursor-pointer hover:border-amber-300 hover:bg-amber-50">
-                        <input type="radio" name="modal_priority" value="medium" class="w-4 h-4 accent-amber-600">
-                        <span class="w-2 h-2 rounded-full bg-amber-600 shrink-0"></span>
-                        <div class="flex-1"><p class="text-sm font-medium text-slate-700">Medium</p><p class="text-xs text-slate-400">Needs attention soon, moderate impact</p></div>
-                        <span class="text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200 px-2.5 py-0.5 rounded-full">medium</span>
-                    </label>
-                    <label id="lbl-high" class="flex items-center gap-3 p-3 rounded-xl border border-slate-200 cursor-pointer hover:border-red-300 hover:bg-red-50">
-                        <input type="radio" name="modal_priority" value="high" class="w-4 h-4 accent-red-600">
-                        <span class="w-2 h-2 rounded-full bg-red-600 shrink-0"></span>
-                        <div class="flex-1"><p class="text-sm font-medium text-slate-700">High</p><p class="text-xs text-slate-400">Urgent, must be resolved immediately</p></div>
-                        <span class="text-xs font-medium bg-red-50 text-red-700 border border-red-200 px-2.5 py-0.5 rounded-full">high</span>
-                    </label>
-                </div>
-                <div class="mt-3 flex gap-2 items-start p-3 bg-amber-50 border border-amber-200 rounded-xl">
-                    <svg class="w-4 h-4 text-amber-600 shrink-0 mt-0.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/></svg>
-                    <p class="text-xs text-amber-700 leading-relaxed">Priority cannot be changed after approval. Please review the ticket carefully before confirming.</p>
-                </div>
-            </div>
-            <div class="px-5 py-3 border-t border-slate-100 flex justify-end gap-2">
-                <button type="button" id="cancelApprove" class="px-4 py-2 text-sm font-medium text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg transition">Cancel</button>
-                <button type="submit" class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white rounded-lg transition bg-green-700 hover:bg-green-800">
-                    <i class="ti ti-circle-check"></i> Approve &amp; Set Priority
-                </button>
-            </div>
-        </form>
+        </table>
     </div>
 </div>
+
+
+<!-- APPROVE & SET PRIORITY MODAL -->
+<div id="approveModal" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="approve-modal-title"
+     class="fixed inset-0 z-50 bg-[#14171D]/70 overflow-y-auto">
+    <div class="min-h-full flex items-center justify-center p-4">
+        <div class="tkt-modal-card w-full max-w-md bg-[#303741] rounded-2xl border border-[#414955] overflow-hidden">
+
+            <div class="px-5 py-4 border-b border-[#414955] bg-[#292F38] flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                    <h2 id="approve-modal-title" class="text-[0.9375rem] font-semibold text-[#E6E9EF] tracking-[-0.01em]">
+                        Approve ticket
+                    </h2>
+                    <div class="flex items-center gap-2 mt-1.5 flex-wrap">
+                        <span id="modal-code" class="font-code inline-flex items-center bg-[#5B8DEF]/15 text-[#93B7F6] border border-[#5B8DEF]/30 text-xs font-medium px-2 py-0.5 rounded-md"></span>
+                        <span id="modal-author" class="text-xs text-[#A1AAB7] truncate"></span>
+                    </div>
+                </div>
+                <button type="button" id="backbutton" aria-label="Close approval dialog"
+                    class="sd-btn-secondary shrink-0 w-8 h-8 flex items-center justify-center rounded-lg">
+                    <svg class="w-4 h-4 text-[#A1AAB7]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
+            </div>
+
+            <form id="approveForm" method="POST">
+                <div class="px-5 py-4">
+                    <p class="text-xs font-medium text-[#A1AAB7] mb-3">Select priority level</p>
+                    <div class="flex flex-col gap-2">
+                        <label id="lbl-low" class="tkt-priority-option" data-tone="low">
+                            <input type="radio" name="modal_priority" value="low" class="w-4 h-4 accent-[#4EBA8D] shrink-0">
+                            <span class="w-2 h-2 rounded-full bg-[#4EBA8D] shrink-0" aria-hidden="true"></span>
+                            <div class="flex-1 min-w-0">
+                                <p class="text-sm font-medium text-[#E6E9EF]">Low</p>
+                                <p class="text-xs text-[#A1AAB7]">Standard queue, handle when capacity allows</p>
+                            </div>
+                        </label>
+                        <label id="lbl-medium" class="tkt-priority-option" data-tone="medium">
+                            <input type="radio" name="modal_priority" value="medium" class="w-4 h-4 accent-[#DDA359] shrink-0">
+                            <span class="w-2 h-2 rounded-full bg-[#DDA359] shrink-0" aria-hidden="true"></span>
+                            <div class="flex-1 min-w-0">
+                                <p class="text-sm font-medium text-[#E6E9EF]">Medium</p>
+                                <p class="text-xs text-[#A1AAB7]">Moderate impact, schedule prompt turnaround</p>
+                            </div>
+                        </label>
+                        <label id="lbl-high" class="tkt-priority-option" data-tone="high">
+                            <input type="radio" name="modal_priority" value="high" class="w-4 h-4 accent-[#DF6B77] shrink-0">
+                            <span class="w-2 h-2 rounded-full bg-[#DF6B77] shrink-0" aria-hidden="true"></span>
+                            <div class="flex-1 min-w-0">
+                                <p class="text-sm font-medium text-[#E6E9EF]">High</p>
+                                <p class="text-xs text-[#A1AAB7]">Urgent blocker, requires immediate attention</p>
+                            </div>
+                        </label>
+                    </div>
+
+                    <div class="mt-3.5 flex gap-2.5 items-start px-3.5 py-2.5 bg-[#DDA359]/12 border border-[#DDA359]/30 rounded-xl">
+                        <svg class="w-4 h-4 text-[#DDA359] shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+                        <p class="text-xs text-[#E8BC80] leading-relaxed">Priority locks after approval. Confirm urgency before continuing.</p>
+                    </div>
+                </div>
+
+                <div class="px-5 py-3.5 border-t border-[#414955] bg-[#292F38] flex justify-end gap-2">
+                    <button type="button" id="cancelApprove"
+                        class="sd-btn-secondary h-9 px-3.5 text-xs font-medium rounded-lg">
+                        Cancel
+                    </button>
+                    <button type="submit"
+                        class="inline-flex items-center gap-1.5 h-9 px-4 text-xs font-semibold text-[#F0F3F8] rounded-lg transition-colors bg-[#2F8F6B] hover:bg-[#37A27A] border border-[#4EBA8D]/35">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+                        Approve &amp; Set Priority
+                    </button>
+                </div>
+            </form>
+
+        </div>
+    </div>
+</div>
+
 <script src="<?= base_url('assets/JavaScript/jquery-4.0.0.min.js') ?>"></script>
 <script src="<?= base_url('assets/JavaScript/all_tickets_view.js') ?>"></script>

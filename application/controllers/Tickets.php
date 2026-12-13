@@ -10,7 +10,7 @@
      * @property CI_session $session
      */
 
-    class Tickets extends CI_Controller
+    class Tickets extends MY_Controller
     {
 
        
@@ -59,6 +59,7 @@
 
         public function CrtTickets()
         {
+            $this->require_permission('tickets.create');
             $this->form_validation->set_rules('ticket_title', 'Title', 'required');
             $this->form_validation->set_rules('ticket_body', 'Description', 'required');
             $this->form_validation->set_rules('departments', 'Category', 'required');
@@ -88,6 +89,7 @@
 
         public function Viewtckts($tcktID)
         {
+            $this->require_permission('tickets.view');
             $data['tckt_details'] = $this->Tickets_Model->getViewTckts($tcktID);
             $data['departments'] = $this->Tickets_Model->getDprtmnts();
             $this->load->view('pages/navbar');
@@ -99,6 +101,7 @@
 
         public function UpdateTckts($tcktID)
         {
+            $this->require_permission('tickets.edit');
             $this->form_validation->set_rules('ticket_title', 'Title', 'required');
             $this->form_validation->set_rules('ticket_body', 'Description', 'required');
             $this->form_validation->set_rules('departments', 'Category', 'required');
@@ -131,6 +134,7 @@
 
         public function updateStatus($status, $id)
         {
+            $this->require_permission('tickets.approve');
             $priority = $this->input->post('modal_priority');
             $this->Tickets_Model->updateStatus($status, $id, $priority);
             $this->session->set_flashdata('success', 'Ticket status updated to ' . $status . '.');
@@ -139,6 +143,7 @@
 
         public function updatePriorityAndStatus($status,$priority, $id)
         {
+            $this->require_permission('tickets.approve');
             $data = [
                 'status'   => $status,
                 'priority' => $priority,
@@ -151,6 +156,7 @@
 
         public function updateStatusReject($id)
         {
+            $this->require_permission('tickets.reject');
             $this->Tickets_Model->updatedStatusReject('Rejected', $id);
             $this->session->set_flashdata('success', 'Ticket has been rejected.');
             redirect('tickets/all');
@@ -161,6 +167,7 @@
 
         public function returnticketDetails($id)
         {
+            $this->require_permission('tickets.view');
             $data['tckt_details'] = $this->Tickets_Model->getData_for_ticket_details($id);
             $dept_id = $data['tckt_details']['department_id'];
 
@@ -177,6 +184,7 @@
 
         public function getEmployees($dept_id)
         {
+            $this->require_permission('tickets.assign');
             $data['employees'] = $this->Tickets_Model->getEmployee($dept_id);
             $this->load->view('pages/navbar');
             $this->load->view('pages/ticket_details', $data);
@@ -184,6 +192,7 @@
 
         public function getEmployeesForModal($dept_id)
         {
+            $this->require_permission('tickets.assign', true);
             $data = $this->Tickets_Model->getEmployeeForMDL($dept_id);
             echo json_encode($data);
         }
@@ -193,6 +202,7 @@
 
         public function postComment($ticket_id)
         {
+            $this->require_permission('tickets.comment');
             $this->form_validation->set_rules('comment_body', 'Comment', 'required|trim');
 
             if ($this->form_validation->run()) {
@@ -215,6 +225,7 @@
 
         public function assignEmployee($ticket_id)
         {
+            $this->require_permission('tickets.assign');
             $employee_ids = $this->input->post('employeename');
 
             if (!empty($employee_ids)) {
@@ -232,6 +243,7 @@
 
         public function reassignDepartment($ticket_id)
         {
+            $this->require_permission('tickets.reassign_department');
             $department_id = (int) $this->input->post('department');
 
             // Guard: department_id must be a valid non-zero integer
@@ -251,6 +263,7 @@
 
         public function reassignEmployeeOnly($ticket_id)
         {
+            $this->require_permission('tickets.reassign_employee');
             $employee_ids  = $this->input->post('employeename');
             $department_id = (int) $this->input->post('department_id');
 
@@ -269,6 +282,7 @@
 
         public function strtWrking($tckt_id)
         {
+            $this->require_permission('tickets.move_status', true);
             $result = $this->Tickets_Model->StrtSts($tckt_id);
 
             if ($result === TRUE) {
@@ -387,14 +401,12 @@
                 'status' => $stats
             ];
 
-
             $data['crtdTickets'] = $this->Tickets_Model->get_many_by($limit);
             $this->load->view('pages/tickets/posts', $data);
-
-
         }
 
         public function filter_tickets(){
+            $this->require_permission('tickets.view');
             $post = $this->input->post();
             $params = [];
 
@@ -419,6 +431,7 @@
         }
 
         public function ticket_creation(){
+            $this->require_permission('tickets.create', true);
             
             if($_SERVER['REQUEST_METHOD'] !== 'POST') {
                 return 'This only accepts post request';
@@ -438,6 +451,7 @@
 
         //view from ticket table
         public function view($ticketId){
+            $this->require_permission('tickets.view');
 
             $api_result = [];
             //validations
@@ -452,6 +466,7 @@
         }
         
         public function approvedTicket(){
+            $this->require_permission('tickets.approve', true);
             $post =[];
 
             if(isset($_POST['ticket_status'])){
@@ -510,6 +525,7 @@
 
         public function assign_emp()
         {
+            $this->require_permission('tickets.assign', true);
             $data = json_decode(file_get_contents('php://input'), true);
 
             if (empty($data)) {
@@ -539,6 +555,7 @@
 
         public function move_status()
         {
+            $this->require_permission('tickets.move_status', true);
             $data      = json_decode(file_get_contents('php://input'), true);
             
             $ticket_id = (int) ($data['payload']['tid'] ?? 0);

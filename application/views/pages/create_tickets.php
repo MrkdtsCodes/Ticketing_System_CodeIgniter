@@ -4,176 +4,98 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Create Tickets</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://cdn.jsdelivr.net/npm/flowbite@2.3.0/dist/flowbite.min.css" rel="stylesheet" />
-    <link
-        href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500;600&display=swap"
-        rel="stylesheet" />
-    <style>
-        body {
-            font-family: 'DM Sans', sans-serif;
-        }
-    </style>
+    <title>Create Ticket — Ticketing System</title>
 </head>
 
+<body class="min-h-screen">
 
-
-<body class="bg-gray-50">
-
-    <main class="pt-28 pb-12 px-4">
+    <main class="pt-24 pb-12 px-5 sm:px-6 lg:px-8 max-w-6xl mx-auto">
 
         <?php if (!empty($error)) : ?>
-            <div class="mb-3 flex flex-row justify-center gap-3 max-w-6xl mx-auto bg-white border border-gray-200 rounded-xl p-1 md:p-8 shadow-s text-red-500">
-                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-ticket-x-icon lucide-ticket-x"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="m9.5 14.5 5-5"/><path d="m9.5 9.5 5 5"/></svg>
+            <div role="alert" class="mb-4 flex items-center gap-2.5 bg-[#DF6B77]/12 border border-[#DF6B77]/35 rounded-xl px-4 py-3 text-sm text-[#EB949D]">
+                <svg class="w-4 h-4 shrink-0 text-[#DF6B77]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>
                 <?= $error ?>
-            </div>
-
-        <?php elseif ($this->session->flashdata('success')): ?>
-            <div class="mb-3 flex flex-row justify-center gap-3 max-w-6xl mx-auto bg-white border border-gray-200 rounded-xl p-1 md:p-8 shadow-s text-green-500">
-                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-ticket-check-icon lucide-ticket-check"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="m9 12 2 2 4-4"/></svg>
-                <?= $this->session->flashdata('success') ?>
             </div>
         <?php endif; ?>
 
         <form action="<?php echo base_url('tickets/send') ?>" method="POST" enctype="multipart/form-data">
-            <div class="max-w-6xl mx-auto bg-white border border-gray-200 rounded-xl p-6 md:p-8 shadow-sm">
+            <div class="bg-[#303741] border border-[#414955] rounded-[14px] p-6 md:p-8 shadow-[0_2px_6px_rgba(11,14,20,0.24),0_8px_20px_-8px_rgba(11,14,20,0.26)]">
 
-                <div class="flex items-center mb-8 border-b border-gray-100 pb-4">
-                    <div class="bg-blue-50 p-2 rounded-lg">
-                        <svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"
-                            xmlns="http://www.w3.org/2000/svg">
+                <div class="flex items-center gap-3 mb-7 border-b border-[#414955] pb-4">
+                    <div class="w-9 h-9 rounded-xl bg-[#292F38] border border-[#414955] flex items-center justify-center text-[#5B8DEF]">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                 d="M9 13h6m-3-3v6m5 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z">
                             </path>
                         </svg>
                     </div>
-                    <h1 class="text-xl font-bold ml-3 text-gray-800">Create Ticket</h1>
+                    <div>
+                        <h1 class="text-lg font-semibold tracking-[-0.02em] text-[#E6E9EF]">Create Ticket</h1>
+                        <p class="text-xs text-[#A1AAB7]">Log a new request and route it to the responsible department.</p>
+                    </div>
                 </div>
 
-                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-7">
 
-                    <div class="lg:col-span-2 space-y-6">
+                    <div class="lg:col-span-2 space-y-5">
 
                         <div>
-                            <label class="block text-xs font-semibold text-gray-500 mb-2 uppercase tracking-wider">
-                                Subject
-                            </label>
+                            <label class="block text-xs font-medium text-[#A1AAB7] mb-1.5">Subject <span class="text-[#DF6B77]">*</span></label>
                             <input type="text" placeholder="Enter ticket subject..." name="ticket_title"
-                                class="w-full border border-gray-300 rounded-lg p-3 text-sm bg-gray-50 focus:bg-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors">
-                            <small class="text-red-500"><?php echo form_error('ticket_title') ?></small>
+                                class="w-full border border-[#414955] rounded-[10px] px-3.5 py-2.5 text-sm bg-[#292F38] text-[#E6E9EF] placeholder:text-[#8690A0] focus:outline-none focus:border-[#5B8DEF] focus:ring-2 focus:ring-[#5B8DEF]/25 transition-colors">
+                            <small class="text-[#EB949D] text-xs mt-1 block"><?php echo form_error('ticket_title') ?></small>
                         </div>
 
                         <div>
-                            <label class="block text-xs font-semibold text-gray-500 mb-2 uppercase tracking-wider">
-                                Description
-                            </label>
-                            <div class=" bg-white overflow-hidden">
-
-                                <div
-                                    class="flex items-center flex-wrap gap-1 px-3 py-2 bg-gray-50 border-b border-gray-200 text-gray-600">
-                                    <button
-                                        class="px-2 py-1 text-sm hover:bg-gray-200 rounded transition-colors">Normal</button>
-                                    <div class="w-px h-4 bg-gray-300 mx-1"></div>
-                                    <button
-                                        class="px-2 py-1 font-bold hover:bg-gray-200 rounded transition-colors">B</button>
-                                    <button
-                                        class="px-2 py-1 italic hover:bg-gray-200 rounded transition-colors">I</button>
-                                    <button
-                                        class="px-2 py-1 underline hover:bg-gray-200 rounded transition-colors">U</button>
-                                    <div class="w-px h-4 bg-gray-300 mx-1"></div>
-                                    <button
-                                        class="px-2 py-1 text-sm hover:bg-gray-200 rounded transition-colors">&lt;/&gt;</button>
-                                </div>
-
+                            <label class="block text-xs font-medium text-[#A1AAB7] mb-1.5">Description <span class="text-[#DF6B77]">*</span></label>
+                            <div class="rounded-[10px] border border-[#414955] bg-[#292F38] overflow-hidden focus-within:border-[#5B8DEF] focus-within:ring-2 focus-within:ring-[#5B8DEF]/25 transition-colors">
                                 <textarea
-                                    class="border border-transparent w-full h-64 p-4 text-sm bg-transparent resize-none outline-none placeholder:text-gray-400"
+                                    class="border-0 w-full h-56 p-3.5 text-sm bg-transparent text-[#E6E9EF] resize-y outline-none placeholder:text-[#8690A0]"
                                     placeholder="Please describe your issue in detail..." name="ticket_body"></textarea>
-
                             </div>
-                            <small class="text-red-500"><?php echo form_error('ticket_body') ?></small>
+                            <small class="text-[#EB949D] text-xs mt-1 block"><?php echo form_error('ticket_body') ?></small>
                         </div>
 
-
-
-
                         <div>
-                            <label class="block text-xs font-semibold text-gray-500 mb-2 uppercase tracking-wider"
-                                for="small_size">
-                                Attachments <span class="italic">(Optional)</span>
+                            <label class="block text-xs font-medium text-[#A1AAB7] mb-1.5" for="fileInput">
+                                Attachments <span class="text-[#8690A0]">(Optional)</span>
                             </label>
                             <input
-                                class="block w-full text-sm text-gray-900 border border-gray-300 rounded-lg cursor-pointer bg-gray-50 focus:outline-none file:mr-4 file:py-2.5 file:px-4 file:rounded-l-lg file:border-0 file:text-sm file:font-medium file:bg-gray-200 file:text-gray-700 hover:file:bg-gray-300 transition-all"
+                                class="block w-full text-xs text-[#A1AAB7] border border-[#414955] rounded-[10px] cursor-pointer bg-[#292F38] focus:outline-none file:mr-4 file:py-2.5 file:px-4 file:rounded-l-[9px] file:border-0 file:text-xs file:font-medium file:bg-[#373F4B] file:text-[#E6E9EF] hover:file:bg-[#414955] transition-all"
                                 name="userfile[]" type="file" id="fileInput" multiple>
-                            <small class="text-red-500"><?php echo form_error('userfile') ?></small>
-                            <div id="filePreviewContainer" style="margin-top: 15px;"></div>
+                            <small class="text-[#EB949D] text-xs mt-1 block"><?php echo form_error('userfile') ?></small>
+                            <div id="filePreviewContainer" class="mt-3 flex flex-wrap gap-2"></div>
                         </div>
 
                     </div>
 
-                    <div class="lg:col-span-1 space-y-6">
+                    <div class="lg:col-span-1 space-y-5">
 
                         <div>
-                            <label class="block text-xs font-semibold text-gray-500 mb-2 uppercase tracking-wider">
-                                Department In-Charge
-                            </label>
+                            <label class="block text-xs font-medium text-[#A1AAB7] mb-1.5">Department In-Charge <span class="text-[#DF6B77]">*</span></label>
                             <div class="relative">
                                 <select name="departments"
-                                    class="w-full border border-gray-300 rounded-lg p-3 text-sm bg-gray-50 appearance-none text-gray-700 focus:bg-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors cursor-pointer">
-                                    <option value="" disabled selected>Select Department</option>
+                                    style="background-image: none !important;"
+                                    class="w-full h-10 border border-[#414955] rounded-[10px] pl-3.5 pr-9 text-sm bg-[#292F38] appearance-none text-[#E6E9EF] focus:outline-none focus:border-[#5B8DEF] focus:ring-2 focus:ring-[#5B8DEF]/25 transition-colors cursor-pointer">
+                                    <option value="" disabled selected class="bg-[#303741] text-[#A1AAB7]">Select Department</option>
                                     <?php foreach ($departments as $departs): ?>
-                                        <option value="<?php echo $departs['id'] ?>"><?php echo $departs['dept_name'] ?>
-                                        </option>
+                                        <option value="<?php echo $departs['id'] ?>" class="bg-[#303741] text-[#E6E9EF]"><?php echo html_escape($departs['dept_name']) ?></option>
                                     <?php endforeach ?>
                                 </select>
-                                <small class="text-red-500"><?php echo form_error('departments') ?></small>
+                                <svg class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#A1AAB7]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                                <small class="text-[#EB949D] text-xs mt-1 block"><?php echo form_error('departments') ?></small>
                             </div>
                         </div>
 
-                        <!-- <div>
-                            <label class="block text-xs font-semibold text-gray-500 mb-2 uppercase tracking-wider">
-                                Ticket Priority
-                            </label>
-                            <div class="relative">
-                                <select name="priority"
-                                    class="w-full border border-gray-300 rounded-lg p-3 text-sm bg-gray-50 appearance-none text-gray-700 focus:bg-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors cursor-pointer">
-                                    <option value="" disabled selected>Select Priority</option>
-                                    <option value="low">Low</option>
-                                    <option value="medium">Medium</option>
-                                    <option value="high">High</option>
-                                    <option value="urgent">Urgent</option>
-                                </select>
-                                <small class="text-red-500"><?php echo form_error('priority') ?></small>
-                            </div>
-                        </div> -->
-
-                        <!-- <div>
-                            <label class="block text-xs font-semibold text-gray-500 mb-2 uppercase tracking-wider">
-                                Ticket status
-                            </label>
-                            <div class="relative">
-                                <select name="status"
-                                    class="w-full border border-gray-300 rounded-lg p-3 text-sm bg-gray-50 appearance-none text-gray-700 focus:bg-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors cursor-pointer">
-                                    <option value="" disabled selected>To Assign</option>
-                                    <option value="low" disabled>Open</option>
-                                    <option value="medium" disabled>Ongoing</option>
-                                    <option value="high" disabled>High</option>
-                                    <option value="urgent" disabled>Urgent</option>
-                                </select>
-
-                            </div>
-                        </div> -->
-
-                        <div class="pt-4 flex flex-col gap-5">
-                            <button
-                                class="w-full text-white bg-green-500 hover:bg-green-700 font-medium rounded-lg text-sm px-5 py-3 transition-colors focus:ring-4 focus:ring-green-500">
+                        <div class="pt-3 flex flex-col gap-2.5">
+                            <button type="submit"
+                                class="sd-btn-primary w-full h-10 font-medium rounded-[10px] text-sm px-5">
                                 Submit Ticket
                             </button>
 
                             <input type="reset"
-                                class="w-full text-white text-center bg-red-400 hover:bg-red-700 font-medium rounded-lg text-sm px-5 py-3 transition-colors focus:ring-4 focus:ring-red-500"
+                                class="sd-btn-secondary w-full h-10 text-center font-medium rounded-[10px] text-sm px-5 cursor-pointer"
                                 value="Clear">
-
                         </div>
 
                     </div>
@@ -184,85 +106,50 @@
 
     </main>
 
-    <script src="https://cdn.jsdelivr.net/npm/flowbite@2.3.0/dist/flowbite.min.js"></script>
-
     <script>
-        // 1. Grab the input and the container from the HTML
         const fileInput = document.getElementById('fileInput');
         const previewContainer = document.getElementById('filePreviewContainer');
 
-        const profile_dropdown = document.getElementById('profile_dropdown');
-        const dropdown_menu = document.getElementById('dropdown_menu');
-
-        profile_dropdown.addEventListener('click', () => {
-
-            dropdown_menu.classList.toggle('hidden');
-        });
-
-
-        // 2. Listen for when the user selects files
         fileInput.addEventListener('change', updatePreviewUI);
 
-        // 3. The function that draws the list on the screen
         function updatePreviewUI() {
-            // Clear the container first so we don't double-draw
             previewContainer.innerHTML = '';
 
-            // Loop through all the files currently in the input
             Array.from(fileInput.files).forEach((file, index) => {
-
-                // Create a small box for each file
                 const fileBox = document.createElement('div');
-                fileBox.style.cssText =
-                    "display: flex; align-items: center; margin-bottom: 8px; background: #f0f0f0; padding: 5px 10px; border-radius: 4px; width: fit-content;";
+                fileBox.className = 'inline-flex items-center gap-2 bg-[#292F38] border border-[#414955] text-[#E6E9EF] text-xs px-3 py-1.5 rounded-lg';
 
-                // Add the file name text
                 const fileNameText = document.createElement('span');
                 fileNameText.textContent = file.name;
-                fileNameText.style.marginRight = "10px";
 
-                // Create the "X" remove button
                 const removeBtn = document.createElement('button');
-                removeBtn.textContent = 'x';
-                removeBtn.style.cssText = "border: none; background: none; cursor: pointer; color: red;";
+                removeBtn.textContent = '×';
+                removeBtn.type = 'button';
+                removeBtn.className = 'text-[#EB949D] hover:text-[#DF6B77] font-semibold leading-none';
 
-                // 4. What happens when they click 'X'
                 removeBtn.onclick = function(event) {
-                    event.preventDefault(); // Stop form from submitting if they misclick
-                    removeFileFromInput(index); // Run our special removal trick
+                    event.preventDefault();
+                    removeFileFromInput(index);
                 };
 
-                // Put the text and button inside the box, and put the box on the screen
                 fileBox.appendChild(fileNameText);
                 fileBox.appendChild(removeBtn);
                 previewContainer.appendChild(fileBox);
             });
         }
 
-        // 5. THE TRICK: How to delete a specific file from an HTML input
         function removeFileFromInput(indexToRemove) {
-            // We create a fake "clipboard" called DataTransfer
             const dataTransfer = new DataTransfer();
-
-            // Loop through all original files
             const files = fileInput.files;
             for (let i = 0; i < files.length; i++) {
-                // Copy every file to our clipboard EXCEPT the one they clicked 'X' on
                 if (i !== indexToRemove) {
                     dataTransfer.items.add(files[i]);
                 }
             }
-
-            // Replace the stubborn HTML input files with our updated clipboard files
             fileInput.files = dataTransfer.files;
-
-            // Re-draw the UI to show the file is gone
             updatePreviewUI();
-
         }
     </script>
 </body>
-
-
 
 </html>

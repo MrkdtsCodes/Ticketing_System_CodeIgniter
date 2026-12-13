@@ -98,6 +98,8 @@ class Auth_Model extends CI_Model
         	account.id AS account_id,
             account.email,
             account.password,
+            account.status,
+            account.dept_id,
             role.role_name,
             employee_details.firstname,
             employee_details.lastname,
@@ -306,9 +308,247 @@ class Auth_Model extends CI_Model
             return "failed";
         }
     }
-        
-        
-        
 
-    
+    // ─── RBAC & EMPLOYEES MANAGEMENT (CREATE / EDIT / SOFT DELETE / RESTORE) ────
+
+    public function isAccountActive($account_id)
+    {
+        $row = $this->db
+            ->select('status')
+            ->where('id', (int) $account_id)
+            ->get('account')
+            ->row_array();
+
+        if (!$row) {
+            return false;
+        }
+
+        return strtolower(trim((string) ($row['status'] ?? 'active'))) !== 'inactive';
+    }
+
+    public function emailExists($email, $exclude_account_id = null)
+    {
+        $this->db->from('account');
+        $this->db->where('LOWER(TRIM(email))', strtolower(trim((string) $email)));
+        if (!empty($exclude_account_id)) {
+            $this->db->where('id !=', (int) $exclude_account_id);
+        }
+        return $this->db->count_all_results() > 0;
+    }
+
+    public function getEmployeeById($account_id)
+    {
+        $this->db->select("
+            ac.id,
+            CONCAT(emp.firstname, ' ', emp.lastname) AS fullname,
+            emp.firstname,
+            emp.lastname,
+            emp.middlename,
+            emp.birthdate,
+            emp.address,
+            emp.zipcode,
+            ac.email,
+            ac.emp_id,
+            ac.role_id,
+            ac.dept_id,
+            COALESCE(NULLIF(TRIM(ac.status), ''), 'active') AS status,
+            dept.dept_name,
+            r.role_name,
+            ac.created_at
+        ", FALSE);
+
+        $this->db->from('account ac');
+        $this->db->join('employee_details emp', 'ac.emp_id = emp.id', 'left');
+        $this->db->join('department dept', 'ac.dept_id = dept.id', 'left');
+        $this->db->join('role r', 'ac.role_id = r.id', 'left');
+        $this->db->where('ac.id', (int) $account_id);
+
+        return $this->db->get()->row_array();
+    }
+
+    public function getEmployeesDirectory()
+    {
+        $this->db->select("
+            ac.id,
+            CONCAT(emp.firstname, ' ', emp.lastname) AS fullname,
+            emp.firstname,
+            emp.lastname,
+            emp.middlename,
+            emp.birthdate,
+            emp.address,
+            emp.zipcode,
+            ac.email,
+            ac.emp_id,
+            ac.role_id,
+            ac.dept_id,
+            COALESCE(NULLIF(TRIM(ac.status), ''), 'active') AS status,
+            dept.dept_name,
+            r.role_name,
+            ac.created_at
+        ", FALSE);
+
+        $this->db->from('account ac');
+        $this->db->join('employee_details emp', 'ac.emp_id = emp.id', 'left');
+        $this->db->join('department dept', 'ac.dept_id = dept.id', 'left');
+        $this->db->join('role r', 'ac.role_id = r.id', 'left');
+        $this->db->order_by("CASE WHEN LOWER(COALESCE(ac.status, 'active')) = 'inactive' THEN 1 ELSE 0 END", 'ASC', FALSE);
+        $this->db->order_by('ac.created_at', 'DESC');
+        $this->db->order_by('ac.id', 'DESC');
+
+        $rows = $this->db->get()->result_array();
+
+        $summary = [
+            'total'     => count($rows),
+            'active'    => 0,
+            'inactive'  => 0,
+            'admins'    => 0,
+            'employees' => 0,
+        ];
+
+        foreach ($rows as $row) {
+            $isInactive = strtolower(trim((string) $row['status'])) === 'inactive';
+            if ($isInactive) {
+                $summary['inactive']++;
+            } else {
+                $summary['active']++;
+            }
+
+            if (strtolower(trim((string) ($row['role_name'] ?? ''))) === 'admin') {
+                $summary['admins']++;
+            } else {
+                $summary['employees']++;
+            }
+        }
+
+        return [
+            'accounts' => $rows,
+            'summary'  => $summary,
+        ];
+    }
+
+    public function createEmployee($payload)
+    {
+        $this->db->trans_start();
+
+        $empDetails = [
+            'lastname'   => trim((string) $payload['lastname']),
+            'firstname'  => trim((string) $payload['firstname']),
+            'middlename' => trim((string) ($payload['middlename'] ?? '')),
+            'birthdate'  => !empty($payload['birthdate']) ? $payload['birthdate'] : null,
+            'address'    => trim((string) ($payload['address'] ?? '')),
+            'zipcode'    => trim((string) ($payload['zipcode'] ?? '')),
+        ];
+
+        $this->db->insert('employee_details', $empDetails);
+        $emp_id = $this->db->insert_id();
+
+        $accountDetails = [
+            'emp_id'   => $emp_id,
+            'role_id'  => (int) $payload['role'],
+            'dept_id'  => (int) $payload['department'],
+            'email'    => strtolower(trim((string) $payload['email'])),
+            'password' => password_hash((string) $payload['password'], PASSWORD_DEFAULT),
+            'status'   => 'active',
+        ];
+
+        $this->db->insert('account', $accountDetails);
+        $account_id = $this->db->insert_id();
+
+        $this->db->trans_complete();
+
+        if ($this->db->trans_status() === FALSE) {
+            return null;
+        }
+
+        return $this->getEmployeeById($account_id);
+    }
+
+    public function updateEmployee($account_id, $payload)
+    {
+        $account = $this->db
+            ->where('id', (int) $account_id)
+            ->get('account')
+            ->row_array();
+
+        if (!$account) {
+            return null;
+        }
+
+        $this->db->trans_start();
+
+        $empDetails = [
+            'lastname'   => trim((string) $payload['lastname']),
+            'firstname'  => trim((string) $payload['firstname']),
+            'middlename' => trim((string) ($payload['middlename'] ?? '')),
+            'birthdate'  => !empty($payload['birthdate']) ? $payload['birthdate'] : null,
+            'address'    => trim((string) ($payload['address'] ?? '')),
+            'zipcode'    => trim((string) ($payload['zipcode'] ?? '')),
+        ];
+
+        $this->db->where('id', (int) $account['emp_id']);
+        $this->db->update('employee_details', $empDetails);
+
+        $accountDetails = [
+            'role_id' => (int) $payload['role'],
+            'dept_id' => (int) $payload['department'],
+            'email'   => strtolower(trim((string) $payload['email'])),
+        ];
+
+        if (!empty($payload['password'])) {
+            $accountDetails['password'] = password_hash((string) $payload['password'], PASSWORD_DEFAULT);
+        }
+
+        $this->db->where('id', (int) $account_id);
+        $this->db->update('account', $accountDetails);
+
+        $this->db->trans_complete();
+
+        if ($this->db->trans_status() === FALSE) {
+            return null;
+        }
+
+        return $this->getEmployeeById($account_id);
+    }
+
+    public function softDeleteAccount($account_id)
+    {
+        $account = $this->db
+            ->where('id', (int) $account_id)
+            ->get('account')
+            ->row_array();
+
+        if (!$account) {
+            return ['status' => 'not_found'];
+        }
+
+        if (strtolower(trim((string) ($account['status'] ?? 'active'))) === 'inactive') {
+            return ['status' => 'already_inactive'];
+        }
+
+        $this->db->where('id', (int) $account_id);
+        $ok = $this->db->update('account', ['status' => 'inactive']);
+
+        return ['status' => $ok ? 'success' : 'failed'];
+    }
+
+    public function restoreAccount($account_id)
+    {
+        $account = $this->db
+            ->where('id', (int) $account_id)
+            ->get('account')
+            ->row_array();
+
+        if (!$account) {
+            return ['status' => 'not_found'];
+        }
+
+        if (strtolower(trim((string) ($account['status'] ?? 'active'))) === 'active') {
+            return ['status' => 'already_active'];
+        }
+
+        $this->db->where('id', (int) $account_id);
+        $ok = $this->db->update('account', ['status' => 'active']);
+
+        return ['status' => $ok ? 'success' : 'failed'];
+    }
 }

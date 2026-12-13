@@ -1,0 +1,241 @@
+/* ─── Employees Admin Directory — Soft Dark Mode ───────────────────────────── */
+
+:root {
+    --emp-canvas: #20242b;
+    --emp-surface: #303741;
+    --emp-surface-subtle: #292f38;
+    --emp-surface-hover: #373f4b;
+    --emp-track: #292f38;
+    --emp-border: #414955;
+    --emp-border-strong: #535d6c;
+
+    --emp-ink: #e6e9ef;
+    --emp-ink-secondary: #a1aab7;
+    --emp-ink-muted: #8690a0;
+
+    --emp-accent: #5b8def;
+
+    --emp-shadow-surface: 0 1px 3px rgba(11, 14, 20, 0.22);
+    --emp-shadow-control: 0 1px 2px rgba(11, 14, 20, 0.20);
+    --emp-shadow-modal: 0 8px 20px rgba(10, 12, 18, 0.42);
+    --emp-radius-panel: 14px;
+}
+
+.emp-root :is(a, button, [tabindex]):focus-visible {
+    outline: 2px solid var(--emp-accent);
+    outline-offset: 2px;
+}
+
+.emp-panel {
+    background-color: var(--emp-surface);
+    border: 1px solid var(--emp-border);
+    border-radius: var(--emp-radius-panel);
+    box-shadow: var(--emp-shadow-surface);
+}
+
+/* Filter fields (immune to Flowbite .w-full override) */
+.emp-filter-field {
+    position: relative;
+    flex: 0 0 auto;
+    width: 100%;
+}
+
+@media (min-width: 640px) {
+    .emp-filter-field--search { width: 16rem; }
+    .emp-filter-field--role { width: 11rem; }
+    .emp-filter-field--dept { width: 13rem; }
+}
+
+/* KPI Strip */
+.emp-kpi-grid {
+    background-color: var(--emp-border);
+}
+
+.emp-kpi-cell {
+    background-color: var(--emp-surface);
+    padding: 16px 20px;
+}
+
+.emp-kpi-cell:hover {
+    background-color: var(--emp-surface-hover);
+}
+
+.emp-kpi-value {
+    font-size: 1.625rem;
+    font-weight: 600;
+    line-height: 1.1;
+    letter-spacing: -0.025em;
+    color: var(--emp-ink);
+}
+
+/* Segmented status tabs */
+.emp-segment-group {
+    display: inline-flex;
+    align-items: center;
+    height: 38px;
+    background-color: var(--emp-track);
+    border: 1px solid var(--emp-border);
+    border-radius: 10px;
+    padding: 3px;
+    gap: 2px;
+}
+
+.emp-segment-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 100%;
+    padding: 0 12px;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--emp-ink-secondary);
+    border-radius: 7px;
+    border: 1px solid transparent;
+    background: transparent;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.emp-segment-btn:hover {
+    color: var(--emp-ink);
+}
+
+.emp-segment-btn[aria-pressed="true"] {
+    background-color: var(--emp-surface);
+    color: var(--emp-ink);
+    font-weight: 600;
+    border-color: var(--emp-border-strong);
+    box-shadow: var(--emp-shadow-control);
+}
+
+/* Form controls */
+.emp-input,
+.emp-select {
+    width: 100%;
+    height: 38px;
+    background-color: var(--emp-surface-subtle);
+    border: 1px solid var(--emp-border);
+    border-radius: 10px;
+    padding: 0 12px;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--emp-ink);
+    box-shadow: var(--emp-shadow-control);
+}
+
+.emp-input::placeholder {
+    color: var(--emp-ink-muted);
+}
+
+.emp-select {
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: none !important;
+    padding-right: 34px;
+    cursor: pointer;
+}
+
+.emp-select option {
+    background-color: var(--emp-surface);
+    color: var(--emp-ink);
+}
+
+.emp-input:hover,
+.emp-select:hover {
+    border-color: var(--emp-border-strong);
+}
+
+.emp-input:focus,
+.emp-select:focus {
+    border-color: var(--emp-accent);
+    box-shadow: 0 0 0 3px rgba(91, 141, 239, 0.22);
+    outline: none;
+}
+
+.emp-input.is-invalid,
+.emp-select.is-invalid {
+    border-color: #df6b77;
+    box-shadow: 0 0 0 3px rgba(223, 107, 119, 0.2);
+}
+
+/* Table rows & action buttons */
+.emp-row:hover {
+    background-color: var(--emp-surface-hover);
+}
+
+.emp-row.is-archived {
+    background-color: #2b313b;
+}
+
+.emp-btn-sm {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    height: 30px;
+    padding: 0 10px;
+    border-radius: 8px;
+    border: 1px solid var(--emp-border);
+    font-size: 0.75rem;
+    font-weight: 500;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.emp-btn-edit {
+    background: var(--emp-surface-subtle);
+    color: var(--emp-ink);
+}
+
+.emp-btn-edit:hover {
+    background: rgba(91, 141, 239, 0.16);
+    border-color: rgba(91, 141, 239, 0.4);
+    color: #93b7f6;
+}
+
+.emp-btn-archive {
+    background: rgba(223, 107, 119, 0.12);
+    color: #eb949d;
+    border-color: rgba(223, 107, 119, 0.3);
+}
+
+.emp-btn-archive:hover:not(:disabled) {
+    background: rgba(223, 107, 119, 0.22);
+    border-color: rgba(223, 107, 119, 0.48);
+    color: #f4b2b9;
+}
+
+.emp-btn-archive:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    color: var(--emp-ink-muted);
+    background: var(--emp-surface-subtle);
+    border-color: var(--emp-border);
+}
+
+.emp-btn-restore {
+    background: rgba(78, 186, 141, 0.14);
+    color: #7ad4ae;
+    border-color: rgba(78, 186, 141, 0.32);
+}
+
+.emp-btn-restore:hover {
+    background: #2f8f6b;
+    border-color: rgba(78, 186, 141, 0.5);
+    color: #f0f3f8;
+}
+
+.emp-modal-card {
+    box-shadow: var(--emp-shadow-modal);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .emp-kpi-cell,
+    .emp-segment-btn,
+    .emp-input,
+    .emp-select,
+    .emp-row,
+    .emp-btn-sm {
+        transition: none !important;
+    }
+}

@@ -33,10 +33,14 @@ document.addEventListener("DOMContentLoaded", () => {
             mv_tckt_ongoing(stage, tid);
         });
     });
+    const notifyApi = window.notify;
     // ---------- FUNCTIONS ----------
     async function assign_emp(employees = []) {
         if (employees.length === 0) {
-            alert("You must choose 1 or More Employees");
+            if (notifyApi)
+                notifyApi.warning("Choose at least 1 employee.");
+            else
+                alert("You must choose 1 or More Employees");
             return;
         }
         try {
@@ -46,17 +50,21 @@ document.addEventListener("DOMContentLoaded", () => {
                 body: JSON.stringify({ employees })
             });
             const result = await response.json();
-            // console.table(result);
             if (!response.ok || !result.success) {
                 throw new Error(result.message ?? `Request failed: ${response.status}`);
             }
-            console.log("The Output is: ", result);
-            alert(`${result.assigned} employee(s) assigned.`);
-            // window.location.reload();
+            if (notifyApi)
+                notifyApi.success(`${result.assigned} employee(s) assigned.`);
+            else
+                alert(`${result.assigned} employee(s) assigned.`);
+            setTimeout(() => location.reload(), 900);
         }
         catch (error) {
             console.error(error);
-            alert('Could not assign employees. Please try again.');
+            if (notifyApi)
+                notifyApi.error('Could not assign employees. Please try again.');
+            else
+                alert('Could not assign employees. Please try again.');
         }
     }
     async function get_Employee(department_id) {
@@ -97,12 +105,18 @@ document.addEventListener("DOMContentLoaded", () => {
             if (!response.ok || !result.success) {
                 throw new Error(result.message ?? `Request failed: ${response.status}`);
             }
-            alert(`${result.assigned} employee(s) assigned.`);
-            location.reload();
+            if (notifyApi)
+                notifyApi.success(`Ticket moved to ${stage.replace('_', ' ')}.`);
+            else
+                alert(`Ticket moved to ${stage.replace('_', ' ')}.`);
+            setTimeout(() => location.reload(), 900);
         }
         catch (error) {
             console.error(error);
-            alert('Could not assign employees. Please try again.');
+            if (notifyApi)
+                notifyApi.error('Could not move ticket status. Please try again.');
+            else
+                alert('Could not move ticket status. Please try again.');
         }
     }
 });

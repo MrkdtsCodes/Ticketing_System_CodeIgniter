@@ -24,7 +24,6 @@ $(function(){
             $('#modal-author').html(ticket_author);
 
             modal.css("display", "block");
-            $('.tickets_table_list').addClass('blur-sm ');
             console.log("The ticket id is: ",ticketId);
         }
 
@@ -74,14 +73,15 @@ $(function(){
                 if (response.status === "approved") {
                     window.location.href = base_url + "ticket/view/" + ticketId;
                 } else if (response.status === "no_changes") {
-                    console.log("NO changes");
+                    if (window.notify) window.notify.warning("Ticket was already updated.");
                 } else if (response.status === "failed") {
-                    console.log("Approval failed");
+                    if (window.notify) window.notify.error("Approval failed. Please try again.");
                 }
             },
 
             error: function(error) {
                 console.error("Error:", error);
+                if (window.notify) window.notify.error("Could not approve ticket.");
             }
         });
     });
@@ -95,6 +95,5 @@ $(function(){
             $(`select[data-tckt_id="${activeTicketId}"]`).val('');
         }
         modal.hide();
-        $('.tickets_table_list').removeClass('blur-sm');
     });
 });

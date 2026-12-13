@@ -9,16 +9,22 @@ $route['translate_uri_dashes'] = FALSE;
 $route['login']           = 'Pages/displaylogin';
 $route['validate/user']   = 'AuthProcess/VerifyUsrs';
 
-// ─── ACCOUNT ─────────────────────────────────────────────────────────────────
-$route['tickets/account']                       = 'Pages/displayAccounts';
+// ─── ACCOUNT / EMPLOYEES (ADMIN RBAC) ────────────────────────────────────────
+$route['employees']                             = 'Pages/displayEmployees';
+$route['employees/create']                      = 'AuthProcess/createEmployee';
+$route['employees/update/(:num)']               = 'AuthProcess/updateEmployee/$1';
+$route['employees/soft-delete/(:num)']          = 'AuthProcess/softDeleteEmployee/$1';
+$route['employees/restore/(:num)']              = 'AuthProcess/restoreEmployee/$1';
+$route['tickets/account']                       = 'Pages/displayEmployees';
 $route['tickets/updatedaccount']                = 'Pages/getUpdatedtableData';
 $route['tickets/create/account']                = 'AuthProcess/createUser';
 $route['tickets/update/account/(:num)']         = 'AuthProcess/updateUsr/$1';
 $route['tickets/update/status/(:num)']          = 'AuthProcess/updtdStatus/$1';
 
 // ─── DASHBOARD ───────────────────────────────────────────────────────────────
-$route['tickets/dashboard'] = 'Pages/displayDashboard';
-$route['tickets/all']       = 'Pages/displayAllTckts';
+$route['tickets/dashboard']      = 'Pages/displayDashboard';
+$route['tickets/dashboard/data'] = 'Pages/dashboardData';
+$route['tickets/all']            = 'Pages/displayAllTckts';
 
 // ─── NAVBAR ──────────────────────────────────────────────────────────────────
 $route['navbar'] = 'Pages/displayNav';
